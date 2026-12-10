@@ -1,6 +1,8 @@
 import importlib
+import inspect
 import pkgutil
 from functools import cache
+from pathlib import Path
 
 from design_suite import modules
 
@@ -33,3 +35,8 @@ def get_tool(name: str) -> BaseDesignTool:
     if name not in _tools:
         raise KeyError(f"Unknown tool {name!r}")
     return _tools[name]()
+
+
+def example_path(tool: BaseDesignTool) -> Path:
+    """Locate the bundled JSON request beside its calculator."""
+    return Path(inspect.getfile(type(tool))).with_name("example_input.json")

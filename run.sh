@@ -8,6 +8,7 @@ Usage:
   ./run.sh INPUT.json [OUTPUT_DIR]
   ./run.sh --example [OUTPUT_DIR]
   ./run.sh list
+  ./run.sh mcp [serve | config {codex,claude-code}]
   ./run.sh ui [--host HOST] [--port PORT] [--reload]
   ./run.sh choices [TOOL]
   ./run.sh schema TOOL
@@ -21,12 +22,12 @@ HELP
 
 case "${1:-help}" in
     help|-h|--help) usage; exit 0 ;;
-    list|schema|run|choices|ui) ;;
+    list|schema|run|choices|ui|mcp) ;;
     *) if (( $# > 2 )); then usage >&2; exit 2; fi ;;
 esac
 
 case "$1" in
-    list|schema|run|choices|ui|--example) ;;
+    list|schema|run|choices|ui|mcp|--example) ;;
     *)
         if [[ ! -r "$1" ]]; then
             printf 'Cannot read input JSON: %s\n' "$1" >&2
@@ -50,6 +51,7 @@ export PYTHONPATH="$project_dir/src${PYTHONPATH:+:$PYTHONPATH}"
 
 case "$1" in
     choices) exec "$python" -m design_suite.core.runner choices "${2:-lightning_risk}" ;;
+    mcp) shift; exec "$python" -m design_suite.mcp "$@" ;;
     list|schema|run|ui) exec "$python" -m design_suite.core.runner "$@" ;;
 esac
 

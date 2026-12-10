@@ -10,12 +10,14 @@ requires-python = ">=3.11"
 dependencies = ["pydantic>=2.7,<3", "pint>=0.24,<1", "jinja2>=3.1,<4"]
 
 [project.optional-dependencies]
+mcp = ["mcp>=1.28,<2"]
 test = ["pytest>=8"]
 ui = ["fastapi>=0.115.0", "uvicorn[standard]>=0.32.0"]
 ui-test = ["httpx>=0.27"]
 
 [project.scripts]
 design-suite = "design_suite.core.runner:main"
+design-mcp = "design_suite.mcp.__main__:main"
 
 [tool.setuptools.package-data]
 "design_suite.reporting" = ["templates/*.html"]

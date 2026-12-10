@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import inspect
 import json
 from pathlib import Path
 from typing import Any
@@ -14,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
 from design_suite.core.base import BaseDesignTool
-from design_suite.core.registry import get_tool, list_tools
+from design_suite.core.registry import example_path, get_tool, list_tools
 from design_suite.reporting.html_renderer import HTMLReportRenderer
 
 UI_DIR = Path(__file__).parent
@@ -22,10 +21,6 @@ UI_DIR = Path(__file__).parent
 app = FastAPI(title="Design Suite Workbench")
 app.mount("/static", StaticFiles(directory=UI_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=UI_DIR / "templates")
-
-
-def _example_path(tool: BaseDesignTool) -> Path:
-    return Path(inspect.getfile(type(tool))).with_name("example_input.json")
 
 
 def _get_tool_or_404(name: str) -> BaseDesignTool:
@@ -61,14 +56,14 @@ def api_tool_schema(tool_name: str) -> dict[str, Any]:
     tool = _get_tool_or_404(tool_name)
     return {
         **_metadata(tool),
-        "has_example": _example_path(tool).is_file(),
+        "has_example": example_path(tool).is_file(),
         "schema": tool.input_schema.model_json_schema(),
     }
 
 
 @app.get("/api/example/{tool_name}")
 def api_tool_example(tool_name: str) -> dict[str, Any]:
-    path = _example_path(_get_tool_or_404(tool_name))
+    path = example_path(_get_tool_or_404(tool_name))
     if not path.is_file():
         raise HTTPException(status_code=404, detail="No example is available for this tool.")
     return json.loads(path.read_text(encoding="utf-8"))

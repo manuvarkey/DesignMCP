@@ -66,6 +66,24 @@ python -m pytest
 
 Without `--input` and `--output`, the runner reads stdin and writes JSON to stdout. Use a single request object or an array of request objects. A batch returns an array in input order and can produce one HTML report with all items. The exit code is 0 when calculations complete, including engineering failures and warnings, 1 when any item has an input or calculation error, and 2 for command or file errors. Read `status`, `checks`, `warnings` and `errors` for the individual outcomes.
 
+## Connect an MCP client
+
+Install the optional MCP dependency in the Python environment the client should launch.
+
+```sh
+python -m pip install -e '.[mcp]'
+design-mcp config codex
+design-mcp config claude-code
+```
+
+For Codex, merge the generated table into your user or project `config.toml`. For Claude Code, merge the generated `design-mcp` entry into `mcpServers` in the project's `.mcp.json`. The snippets use the current environment's absolute Python path. The client launches the server over local stdio. You can also use `design-mcp serve` or `./run.sh mcp serve` as the server entry point. [Codex MCP setup](https://developers.openai.com/codex/mcp) · [Claude Code MCP setup](https://code.claude.com/docs/en/mcp)
+
+1. Use `get_design_example` with `{"tool_name": "lumen_method"}` to retrieve a request.
+2. Pass the returned request as the arguments to the `lumen_method` tool. Every calculator advertises its CLI request and response schemas and accepts one request per call. Read the response envelope's `status`, `checks`, `warnings`, and `errors` for the engineering outcome.
+3. To get a report, call `render_design_report` with the calculator's `tool_name` and its complete response envelope as `result`. The server returns standalone HTML in the `html` field for the client to save.
+
+The [MCP implementation plan](docs/mcp_implementation_plan.md) describes the adapter and verification scope. Run `python -m pytest tests/test_mcp.py` with the `mcp` and `test` extras installed to exercise both generated configurations against the stdio server.
+
 ## Input choices
 
 Use `./run.sh choices` for the allowed values, grouped by the field’s schema model. The same options are in the full JSON Schema from `./run.sh schema lightning_risk`, along with units, defaults, and required fields. Copy choices exactly, including case. Fields marked `single` take one quoted string, such as `"fire_risk": "ordinary"`. Fields marked `array` take zero or more choices, such as `"strike_shock_protection": ["warning_notices", "insulation"]`. An empty array specifies no measures.
