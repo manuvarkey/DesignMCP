@@ -1,0 +1,92 @@
+# Design Suite
+
+A Python 3.11+ calculation suite with JSON inputs and outputs, explicit units, and printable HTML reports. The first module assesses lightning risk using the supplied IEC 62305-2:2010 reference and workbook.
+
+## Quick start
+
+From the checkout, run the Annex D cost-benefit example, list valid input choices, or pass your own JSON request.
+
+```sh
+./run.sh --example
+./run.sh choices
+./run.sh in.json ~/Desktop/Designtest
+```
+
+The launcher creates a local `.venv` on first use. It saves an exact copy of the request as `input.json`, the response as `result.json`, and the report as `report.html` in `./design-suite-output` unless you pass a result directory. Open the report’s linked index to jump to sections or the calculation annexure. In Chromium print preview, the A4 pages have 20 mm margins, horizontal footer rules, repeated table headings, and page numbers. The scrolling HTML shows rules at the planned page breaks.
+
+## Interactive workbench
+
+Install the optional UI dependencies and start the local server from the checkout.
+
+```sh
+./run.sh list
+.venv/bin/python -m pip install -e '.[ui]'
+./run.sh ui
+```
+
+Open [the workbench on port 8000](http://127.0.0.1:8000). If the package is already installed in an active environment, use `design-suite ui`. The launcher accepts `--host`, `--port`, and `--reload`.
+
+Choose a tool and load its example, upload a saved request, or fill out the form. The form uses the tool's schema for dropdowns, nested objects, repeatable entries, and quantity units. Switch to **Raw JSON** to edit the entire request. **References** accepts plain text or JSON values. Run with the button or **Ctrl+Enter** / **Cmd+Enter**. The report pane previews the calculation and provides HTML, result JSON, and browser **Print / Save PDF** controls.
+
+The UI runs locally and uses packaged assets. Headless commands use the existing dependencies. For workbench API tests, install `.[ui,ui-test,test]` and run `python -m pytest`. FastAPI provides the workbench's templates and static asset serving. [FastAPI template documentation](https://fastapi.tiangolo.com/advanced/templates/)
+
+## CLI and tests
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e '.[test]'
+design-suite list
+design-suite choices lightning_risk
+design-suite schema lightning_risk
+design-suite run lightning_risk --input in.json --output out.json --html report.html
+python -m pytest
+```
+
+Without `--input` and `--output`, the runner reads stdin and writes JSON to stdout. Use a single request object or an array of request objects. A batch returns an array in input order and can produce one HTML report with all items. The exit code is 0 when calculations complete, including engineering failures and warnings, 1 when any item has an input or calculation error, and 2 for command or file errors. Read `status`, `checks`, `warnings` and `errors` for the individual outcomes.
+
+## Input choices
+
+Use `./run.sh choices` for the allowed values, grouped by the field’s schema model. The same options are in the full JSON Schema from `./run.sh schema lightning_risk`, along with units, defaults, and required fields. Copy choices exactly, including case. Fields marked `single` take one quoted string, such as `"fire_risk": "ordinary"`. Fields marked `array` take zero or more choices, such as `"strike_shock_protection": ["warning_notices", "insulation"]`. An empty array specifies no measures.
+
+## Example request
+
+```json
+{
+  "refs": {"building_id": "BLDG-01"},
+  "inputs": {
+    "flash_density": {"value": 4, "unit": "1/km^2/year"},
+    "structure": {
+      "length": {"value": 42, "unit": "m"},
+      "width": {"value": 22, "unit": "m"},
+      "height": {"value": 12, "unit": "m"},
+      "location": "surrounded"
+    },
+    "total_people": 50,
+    "zones": [
+      {
+        "name": "Office",
+        "people": 50,
+        "surface": "marble_or_ceramic",
+        "fire_risk": "ordinary"
+      }
+    ]
+  }
+}
+```
+
+Declare all incoming lines and their routing factors in `lines`. Use the line with the worst characteristics to represent a shared route, and account for overlapping collection areas with `direct_collection_area` and `nearby_collection_area`. A zone can override protection for a line by name under `line_protection` or describe a local system in `standalone_systems`. Enter separate user counts for public-service loss. Economic and heritage asset values use a common currency or valuation basis. Zone presence defaults to 8,760 hours. Use `tolerable_risks` to supply project-specific limits.
+
+## Economic assessment
+
+| `economic_basis` | R4 assessment |
+| --- | --- |
+| `representative` (default) | Compare unweighted R4 to the representative limit. |
+| `value_weighted` | Compare asset-weighted R4 to the limit as in the workbook. |
+| `cost_benefit` | Calculate baseline and protected asset-weighted R4, then apply Annex D. |
+
+For Annex D, start with [the example request](examples/annex-d.json). Provide `total_structure_value` and zone asset values in one currency. Across the zones, animals, building, contents, and internal systems must sum to the total structure value. Heritage is tracked separately. Set `cost_benefit` with the currency, capital cost, and interest, amortization, and maintenance rates as annual fractions such as `0.04`. The top-level protection settings describe the proposed design. The `baseline` object gives protection changes for the comparison, keyed by the same zone and line names. Omitted settings are inherited. Use `null` to clear a mesh and `[]` to clear shock protection measures.
+
+Positive annual savings give an economically justified result. Engineering compliance for R1–R3 is evaluated separately. The [reference audit](docs/lightning_risk_reference_audit.md) explains the formulas and validation, including the [IEC country-house](examples/iec-country-house.json) and [apartment-block](examples/iec-apartment-block.json) examples.
+
+From Python, `design_suite.core.runner.run("lightning_risk", raw_json)` returns a typed output envelope or a list of envelopes. The envelope contains the input SHA-256 and echoes the optional `refs` object. To add a calculation module, import its decorated `BaseDesignTool` subclass from the new package’s `__init__.py`. A module can set `report_package` to its package name and include a `templates/report.html` override. PDF export is reserved for a later phase.

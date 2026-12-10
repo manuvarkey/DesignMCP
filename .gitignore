@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+design-suite-output/
+
+# Original engineering references are kept locally.
+/references/lightning/IEC-62305-2-1.pdf
+/references/lightning/Lightning risk assesment with cost assesment.xls

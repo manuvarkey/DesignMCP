@@ -1,0 +1,179 @@
+{
+  "refs": {
+    "scenario": "protected"
+  },
+  "inputs": {
+    "structure": {
+      "length": {
+        "value": 42,
+        "unit": "m"
+      },
+      "width": {
+        "value": 22,
+        "unit": "m"
+      },
+      "height": {
+        "value": 12,
+        "unit": "m"
+      },
+      "location": "surrounded",
+      "lps_class": "I",
+      "bonding_spd": "I",
+      "external_mesh_width": {
+        "value": 4,
+        "unit": "m"
+      }
+    },
+    "flash_density": {
+      "value": 4,
+      "unit": "1/km^2/year"
+    },
+    "lines": [
+      {
+        "name": "Power",
+        "kind": "power",
+        "length": {
+          "value": 500,
+          "unit": "m"
+        },
+        "installation": "buried",
+        "entrance": "shielded_buried_unbonded",
+        "environment": "suburban",
+        "withstand_voltage": {
+          "value": 2.5,
+          "unit": "kV"
+        }
+      },
+      {
+        "name": "Telecom",
+        "kind": "telecom",
+        "length": {
+          "value": 250,
+          "unit": "m"
+        },
+        "installation": "buried",
+        "entrance": "shielded_buried_unbonded",
+        "environment": "suburban",
+        "withstand_voltage": {
+          "value": 1.5,
+          "unit": "kV"
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "Building part 1",
+        "people": 30,
+        "time_present": {
+          "value": 8760,
+          "unit": "hour"
+        },
+        "surface": "marble_or_ceramic",
+        "fire_risk": "ordinary",
+        "fire_protection": "manual",
+        "special_hazard": "average_panic",
+        "life_physical_loss": "hospital_hotel_school_civic",
+        "economic_physical_loss": "hotel_school_office_church_entertainment_commercial",
+        "economic_system_loss": "museum_agricultural_school_church_entertainment",
+        "assets": {
+          "building": 0.5,
+          "contents": 0.3,
+          "internal_systems": 0.2
+        },
+        "internal_mesh_width": {
+          "value": 5,
+          "unit": "m"
+        },
+        "strike_shock_protection": [
+          "warning_notices"
+        ],
+        "line_shock_protection": [
+          "warning_notices"
+        ],
+        "line_protection": {
+          "Power": {
+            "coordinated_spd": "I",
+            "wiring": "small_loop"
+          },
+          "Telecom": {
+            "coordinated_spd": "II",
+            "wiring": "reduced_loop"
+          }
+        }
+      },
+      {
+        "name": "Building part 2",
+        "people": 15,
+        "time_present": {
+          "value": 3000,
+          "unit": "hour"
+        },
+        "surface": "marble_or_ceramic",
+        "fire_risk": "ordinary",
+        "fire_protection": "manual",
+        "special_hazard": "average_panic",
+        "life_physical_loss": "hospital_hotel_school_civic",
+        "economic_physical_loss": "hotel_school_office_church_entertainment_commercial",
+        "economic_system_loss": "museum_agricultural_school_church_entertainment",
+        "internal_mesh_width": {
+          "value": 5,
+          "unit": "m"
+        },
+        "strike_shock_protection": [
+          "warning_notices"
+        ],
+        "line_shock_protection": [
+          "warning_notices"
+        ],
+        "line_protection": {
+          "Power": {
+            "coordinated_spd": "I",
+            "wiring": "small_loop"
+          },
+          "Telecom": {
+            "coordinated_spd": "II",
+            "wiring": "reduced_loop"
+          }
+        }
+      },
+      {
+        "name": "Building part 3",
+        "people": 5,
+        "time_present": {
+          "value": 1000,
+          "unit": "hour"
+        },
+        "surface": "marble_or_ceramic",
+        "fire_risk": "ordinary",
+        "fire_protection": "manual",
+        "special_hazard": "average_panic",
+        "life_physical_loss": "hospital_hotel_school_civic",
+        "economic_physical_loss": "hotel_school_office_church_entertainment_commercial",
+        "economic_system_loss": "museum_agricultural_school_church_entertainment",
+        "internal_mesh_width": {
+          "value": 5,
+          "unit": "m"
+        },
+        "strike_shock_protection": [
+          "warning_notices"
+        ],
+        "line_shock_protection": [
+          "warning_notices"
+        ],
+        "line_protection": {
+          "Power": {
+            "coordinated_spd": "I",
+            "wiring": "small_loop"
+          },
+          "Telecom": {
+            "coordinated_spd": "II",
+            "wiring": "reduced_loop"
+          }
+        }
+      }
+    ],
+    "total_people": 50,
+    "total_structure_value": 1,
+    "economic_basis": "value_weighted"
+  }
+}

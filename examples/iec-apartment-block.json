@@ -1,0 +1,74 @@
+{
+  "refs": {
+    "case": "Apartment block, 20 m, ordinary fire risk",
+    "standard_reference": "IEC 62305-2:2010, E.5, Tables E.41–E.45"
+  },
+  "inputs": {
+    "structure": {
+      "length": {
+        "value": 30,
+        "unit": "m"
+      },
+      "width": {
+        "value": 20,
+        "unit": "m"
+      },
+      "height": {
+        "value": 20,
+        "unit": "m"
+      },
+      "location": "isolated"
+    },
+    "flash_density": {
+      "value": 4,
+      "unit": "1/km^2/year"
+    },
+    "total_people": 200,
+    "lines": [
+      {
+        "name": "Power",
+        "kind": "power",
+        "length": {
+          "value": 200,
+          "unit": "m"
+        },
+        "installation": "buried",
+        "environment": "suburban",
+        "entrance": "unshielded_buried",
+        "withstand_voltage": {
+          "value": 2.5,
+          "unit": "kV"
+        }
+      },
+      {
+        "name": "Telecom",
+        "kind": "telecom",
+        "length": {
+          "value": 100,
+          "unit": "m"
+        },
+        "installation": "buried",
+        "environment": "suburban",
+        "entrance": "unshielded_buried",
+        "withstand_voltage": {
+          "value": 1.5,
+          "unit": "kV"
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "Z2 · Inside",
+        "people": 200,
+        "surface": "asphalt_linoleum_or_wood",
+        "fire_risk": "ordinary",
+        "life_physical_loss": "hospital_hotel_school_civic",
+        "line_protection": {
+          "Power": {
+            "wiring": "reduced_loop"
+          }
+        }
+      }
+    ]
+  }
+}

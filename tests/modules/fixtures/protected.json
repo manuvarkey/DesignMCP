@@ -1,0 +1,371 @@
+{
+  "request": {
+    "refs": {
+      "scenario": "protected"
+    },
+    "inputs": {
+      "structure": {
+        "length": {
+          "value": 42,
+          "unit": "m"
+        },
+        "width": {
+          "value": 22,
+          "unit": "m"
+        },
+        "height": {
+          "value": 12,
+          "unit": "m"
+        },
+        "location": "surrounded",
+        "lps_class": "I",
+        "bonding_spd": "I",
+        "external_mesh_width": {
+          "value": 4,
+          "unit": "m"
+        }
+      },
+      "flash_density": {
+        "value": 4,
+        "unit": "1/km^2/year"
+      },
+      "lines": [
+        {
+          "name": "Power",
+          "kind": "power",
+          "length": {
+            "value": 500,
+            "unit": "m"
+          },
+          "installation": "buried",
+          "entrance": "shielded_buried_unbonded",
+          "environment": "suburban",
+          "withstand_voltage": {
+            "value": 2.5,
+            "unit": "kV"
+          }
+        },
+        {
+          "name": "Telecom",
+          "kind": "telecom",
+          "length": {
+            "value": 250,
+            "unit": "m"
+          },
+          "installation": "buried",
+          "entrance": "shielded_buried_unbonded",
+          "environment": "suburban",
+          "withstand_voltage": {
+            "value": 1.5,
+            "unit": "kV"
+          }
+        }
+      ],
+      "zones": [
+        {
+          "name": "Building part 1",
+          "people": 30,
+          "time_present": {
+            "value": 8760,
+            "unit": "hour"
+          },
+          "surface": "marble_or_ceramic",
+          "fire_risk": "ordinary",
+          "fire_protection": "manual",
+          "special_hazard": "average_panic",
+          "life_physical_loss": "hospital_hotel_school_civic",
+          "economic_physical_loss": "hotel_school_office_church_entertainment_commercial",
+          "economic_system_loss": "museum_agricultural_school_church_entertainment",
+          "assets": {
+            "building": 0.5,
+            "contents": 0.3,
+            "internal_systems": 0.2
+          },
+          "internal_mesh_width": {
+            "value": 5,
+            "unit": "m"
+          },
+          "strike_shock_protection": [
+            "warning_notices"
+          ],
+          "line_shock_protection": [
+            "warning_notices"
+          ],
+          "line_protection": {
+            "Power": {
+              "coordinated_spd": "I",
+              "wiring": "small_loop"
+            },
+            "Telecom": {
+              "coordinated_spd": "II",
+              "wiring": "reduced_loop"
+            }
+          }
+        },
+        {
+          "name": "Building part 2",
+          "people": 15,
+          "time_present": {
+            "value": 3000,
+            "unit": "hour"
+          },
+          "surface": "marble_or_ceramic",
+          "fire_risk": "ordinary",
+          "fire_protection": "manual",
+          "special_hazard": "average_panic",
+          "life_physical_loss": "hospital_hotel_school_civic",
+          "economic_physical_loss": "hotel_school_office_church_entertainment_commercial",
+          "economic_system_loss": "museum_agricultural_school_church_entertainment",
+          "internal_mesh_width": {
+            "value": 5,
+            "unit": "m"
+          },
+          "strike_shock_protection": [
+            "warning_notices"
+          ],
+          "line_shock_protection": [
+            "warning_notices"
+          ],
+          "line_protection": {
+            "Power": {
+              "coordinated_spd": "I",
+              "wiring": "small_loop"
+            },
+            "Telecom": {
+              "coordinated_spd": "II",
+              "wiring": "reduced_loop"
+            }
+          }
+        },
+        {
+          "name": "Building part 3",
+          "people": 5,
+          "time_present": {
+            "value": 1000,
+            "unit": "hour"
+          },
+          "surface": "marble_or_ceramic",
+          "fire_risk": "ordinary",
+          "fire_protection": "manual",
+          "special_hazard": "average_panic",
+          "life_physical_loss": "hospital_hotel_school_civic",
+          "economic_physical_loss": "hotel_school_office_church_entertainment_commercial",
+          "economic_system_loss": "museum_agricultural_school_church_entertainment",
+          "internal_mesh_width": {
+            "value": 5,
+            "unit": "m"
+          },
+          "strike_shock_protection": [
+            "warning_notices"
+          ],
+          "line_shock_protection": [
+            "warning_notices"
+          ],
+          "line_protection": {
+            "Power": {
+              "coordinated_spd": "I",
+              "wiring": "small_loop"
+            },
+            "Telecom": {
+              "coordinated_spd": "II",
+              "wiring": "reduced_loop"
+            }
+          }
+        }
+      ],
+      "total_people": 50,
+      "total_structure_value": 1,
+      "economic_basis": "value_weighted"
+    }
+  },
+  "expected": {
+    "structure": {
+      "AD": 9603.50407905237,
+      "AM": 849398.163397448,
+      "ND": 0.0192070081581047,
+      "NM": 3.39759265358979
+    },
+    "lines": [
+      {
+        "ADJ": 0,
+        "AL": 20000,
+        "AI": 2000000,
+        "NDJ": 0,
+        "NL": 0.02,
+        "NI": 2
+      },
+      {
+        "ADJ": 0,
+        "AL": 10000,
+        "AI": 1000000,
+        "NDJ": 0,
+        "NL": 0.01,
+        "NI": 1
+      }
+    ],
+    "zones": [
+      {
+        "risks": {
+          "R1": 1.02662072884104e-06,
+          "R2": 0.0,
+          "R3": 0.0,
+          "R4": 1.85866276632918e-06
+        },
+        "components": {
+          "R1": {
+            "RA": 2.30484097897257e-10,
+            "RB": 5.76210244743142e-07,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 1.8000000000000005e-10,
+            "RV": 4.5000000000000003e-07,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R2": {
+            "RA": 0.0,
+            "RB": 0.0,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 0.0,
+            "RV": 0.0,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R3": {
+            "RA": 0.0,
+            "RB": 0.0,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 0.0,
+            "RV": 0.0,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R4": {
+            "RA": 0.0,
+            "RB": 3.84140163162095e-07,
+            "RC": 1.1447376862230402e-07,
+            "RM": 2.00488345447782e-08,
+            "RU": 0.0,
+            "RV": 3.0000000000000004e-07,
+            "RW": 8e-08,
+            "RZ": 9.600000000000001e-07
+          }
+        }
+      },
+      {
+        "risks": {
+          "R1": 1.7579122069195902e-07,
+          "R2": 0.0,
+          "R3": 0.0,
+          "R4": 0.0
+        },
+        "components": {
+          "R1": {
+            "RA": 3.94664551193933e-11,
+            "RB": 9.866613779848331e-08,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 3.08219178082192e-11,
+            "RV": 7.70547945205479e-08,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R2": {
+            "RA": 0.0,
+            "RB": 0.0,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 0.0,
+            "RV": 0.0,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R3": {
+            "RA": 0.0,
+            "RB": 0.0,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 0.0,
+            "RV": 0.0,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R4": {
+            "RA": 0.0,
+            "RB": 0.0,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 0.0,
+            "RV": 0.0,
+            "RW": 0.0,
+            "RZ": 0.0
+          }
+        }
+      },
+      {
+        "risks": {
+          "R1": 1.9532357854662104e-08,
+          "R2": 0.0,
+          "R3": 0.0,
+          "R4": 0.0
+        },
+        "components": {
+          "R1": {
+            "RA": 4.38516167993259e-12,
+            "RB": 1.0962904199831501e-08,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 3.42465753424658e-12,
+            "RV": 8.561643835616442e-09,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R2": {
+            "RA": 0.0,
+            "RB": 0.0,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 0.0,
+            "RV": 0.0,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R3": {
+            "RA": 0.0,
+            "RB": 0.0,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 0.0,
+            "RV": 0.0,
+            "RW": 0.0,
+            "RZ": 0.0
+          },
+          "R4": {
+            "RA": 0.0,
+            "RB": 0.0,
+            "RC": 0.0,
+            "RM": 0.0,
+            "RU": 0.0,
+            "RV": 0.0,
+            "RW": 0.0,
+            "RZ": 0.0
+          }
+        }
+      }
+    ],
+    "risks": {
+      "R1": 1.22194430738766e-06,
+      "R2": 0.0,
+      "R3": 0.0,
+      "R4": 1.85866276632918e-06
+    },
+    "passed": [
+      true,
+      true,
+      true,
+      true
+    ]
+  }
+}

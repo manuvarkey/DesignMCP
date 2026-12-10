@@ -1,0 +1,189 @@
+{% macro display(value) -%}
+  {%- if value is mapping -%}
+    {%- if value.keys()|list|sort == ['unit', 'value'] -%}
+      {{ value.value }} {{ value.unit }}
+    {%- elif value -%}
+      {{ pairs(value) }}
+    {%- else -%}{}
+    {%- endif -%}
+  {%- elif value is string -%}{{ value }}
+  {%- elif value is none -%}null
+  {%- elif value is boolean -%}{{ 'true' if value else 'false' }}
+  {%- elif value is sequence -%}
+    {%- if value -%}<ol>{% for item in value %}<li>{{ display(item) }}</li>{% endfor %}</ol>
+    {%- else -%}[]{%- endif -%}
+  {%- else -%}{{ value }}
+  {%- endif -%}
+{%- endmacro %}
+{% macro pairs(values, first='Field', second='Value') %}
+<table class="pairs">
+  <thead><tr><th scope="col">{{ first }}</th><th scope="col">{{ second }}</th></tr></thead>
+  <tbody>{% for name, value in values.items() %}
+  <tr><th scope="row">{{ name }}</th><td>{{ display(value) }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endmacro %}
+{% macro numeric(value, label) -%}
+  <td class="numeric" title="{{ value }}">{{ label }}</td>
+{%- endmacro %}
+{% macro steps_table(steps) %}
+<table class="audit">
+  <thead><tr><th scope="col">Step</th><th scope="col">Formula</th><th scope="col" class="numeric">Value</th><th scope="col">Unit</th></tr></thead>
+  <tbody>{% for step in steps %}
+  <tr><th scope="row">{{ step.label }}</th><td>{{ step.formula }}</td>{{ numeric(step.value, step.value|engineering(5)) }}
+    {% if step.unit == 'dimensionless' %}<td title="Dimensionless">–</td>{% else %}<td>{{ step.unit }}</td>{% endif %}</tr>
+  {% endfor %}</tbody>
+</table>
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block page_title %}{% if batch %}Batch calculation report{% else %}{{ reports[0].metadata.tool_name }} calculation report{% endif %}{% endblock %}</title>
+<style>
+  :root {
+    color: #182b38;
+    background: #f0f4f7;
+    font: 15px/1.5 system-ui, sans-serif;
+    --muted: #475d6b;
+    --line: #ccd9e0;
+    --header: #e7eff4;
+    --accent: #193d54;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 68rem; margin: auto; padding: clamp(.75rem, 3vw, 2rem); }
+  article { padding: clamp(1rem, 6vw, 20mm); background: white; border: 1px solid var(--line); }
+  article + article { margin-top: 1.75rem; }
+  .report-header { border-bottom: 2px solid var(--accent); padding-bottom: .85rem; }
+  .report-header p { margin: .5rem 0 0; }
+  .metadata, .note { color: var(--muted); }
+  .note { font-size: .92em; margin: .4rem 0 .8rem; }
+  h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 .65em; }
+  h1 { font-size: clamp(1.65rem, 4vw, 2.1rem); }
+  h2 { font-size: 1.35rem; color: var(--accent); }
+  h3 { font-size: 1.02rem; margin-top: 1.05rem; }
+  h4 { font-size: .95rem; margin-top: .9rem; }
+  section { margin-top: 2rem; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font-weight: 650; margin: 0 0 .35rem; }
+  th, td { padding: .36rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  thead { background: var(--header); }
+  tbody tr:nth-child(even) { background: #f5f8fa; }
+  th[scope="row"] { font-weight: 550; }
+  .pairs th:first-child { width: 43%; }
+  .audit th:first-child { width: 34%; }
+  .audit th:nth-child(2) { width: 37%; }
+  .audit th:nth-child(3) { width: 17%; }
+  .numeric { text-align: right; }
+  tfoot { background: var(--header); font-weight: 650; }
+  .table-scroll { overflow-x: auto; }
+  td table { margin: .2rem 0; }
+  td ol { margin: 0; padding-left: 1.3rem; }
+  .status { display: inline-block; border: 1px solid currentColor; padding: .15rem .6rem; font-weight: 700; }
+  .pass { color: #145c3d; } .fail, .error { color: #a02030; } .warning { color: #784d00; }
+  .messages { border-inline-start: 3px solid currentColor; padding: .1rem .85rem; margin-top: .95rem; }
+  .messages h2 { color: inherit; font-size: 1rem; margin: .35rem 0; }
+  .messages ul { margin: .3rem 0 .45rem; padding-left: 1.25rem; }
+  .report-index { margin-top: 1rem; }
+  .report-index ol { margin: 0; padding-inline-start: 1.35rem; }
+  .report-index a { color: var(--accent); text-underline-offset: .18em; }
+  .page-boundary { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0 0; }
+  .trace { margin-top: 1.6rem; border-top: 1px solid var(--line); padding-top: .55rem; font-size: .84em; }
+  code { overflow-wrap: anywhere; }
+  @page {
+    size: A4;
+    margin: 20mm;
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      width: 100%;
+      border-top: 1px solid #ccd9e0;
+      padding-top: 2mm;
+      vertical-align: top;
+      font: 9pt system-ui, sans-serif;
+      color: #475d6b;
+    }
+  }
+  @media screen and (max-width: 42rem) {
+    .table-scroll > table:not(.compact) { min-width: 31rem; }
+    .compact { font-size: .9rem; }
+    .compact th, .compact td { padding-inline: .27rem; }
+  }
+  @media print {
+    :root { font-size: 10pt; line-height: 1.35; background: white; }
+    main, article { padding: 0; margin: 0; border: 0; }
+    .page-boundary { display: none; }
+    .annexure { break-before: page; }
+    .report-index a { text-decoration: none; }
+    .report-index { break-inside: avoid; }
+    article + article { break-before: page; margin-top: 0; }
+    .report-header, .messages, .trace { break-inside: avoid; }
+    h1, h2, h3, h4, caption, thead { break-after: avoid; }
+    h1 { font-size: 20pt; }
+    section { margin-top: 1.15rem; }
+    .note { orphans: 2; widows: 2; }
+    th, td { padding: .23rem .4rem; }
+    .table-scroll { overflow: visible; }
+    thead { display: table-header-group; }
+    tfoot { display: table-row-group; break-before: avoid; }
+    tr { break-inside: avoid; }
+    table { print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main>
+{% if batch %}<h1>Batch calculation report</h1>{% endif %}
+{% if not reports %}<p>No calculations.</p>{% endif %}
+{% for report in reports %}
+{% set report_id = 'report-' ~ loop.index %}
+{% if not loop.first %}<hr class="page-boundary">{% endif %}
+<article>
+  <header class="report-header">
+    <h{{ 2 if batch else 1 }}>{% if batch %}Item {{ loop.index }} · {% endif %}{% block tool_title scoped %}{{ report.metadata.tool_name }}{% endblock %}</h{{ 2 if batch else 1 }}>
+    <p class="metadata">{{ report.metadata.standard_code }} · Tool {{ report.metadata.tool_version }} ·
+      <time datetime="{{ report.metadata.timestamp }}">{{ report.metadata.timestamp }}</time></p>
+    <p class="status {{ report.status }}">{{ report.status|upper }}</p>
+  </header>
+  {% block index scoped %}{% endblock %}
+  {% if report.checks %}
+  {% block checks scoped %}
+  <section><h2>Compliance checks</h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th scope="col">Rule</th><th scope="col" class="numeric">Actual</th><th scope="col" class="numeric">Limit</th><th scope="col">Unit</th><th scope="col">Result</th></tr></thead>
+      <tbody>{% for check in report.checks %}
+      {% set shown = check.actual|comparison(check.limit) %}
+      <tr><th scope="row">{{ check.rule }}</th>{{ numeric(check.actual, shown[0]) }}{{ numeric(check.limit, shown[1]) }}
+        <td>{{ check.unit }}</td><td class="{{ 'pass' if check.passed else 'fail' }}">{{ 'Pass' if check.passed else 'Fail' }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endblock %}
+  {% endif %}
+  {% for heading, messages, kind in [('Warnings', report.warnings, 'warning'), ('Errors', report.errors, 'error')] if messages %}
+  <section class="messages {{ kind }}"><h2>{{ heading }}</h2><ul>{% for item in messages %}
+    <li>{{ item.message }}{% if item.path %} <code>{{ item.path|join('.') }}</code>{% endif %}</li>
+  {% endfor %}</ul></section>
+  {% endfor %}
+  {% if report.results is not none %}
+  {% block results scoped %}
+  <section><h2>Results</h2>{{ pairs(report.results) }}</section>
+  {% endblock %}
+  {% endif %}
+  {% if report.refs or report.metadata.input_hash %}
+  <section class="trace" id="{{ report_id }}-references"><h2>References and traceability</h2>
+    {% if report.refs %}{{ pairs(report.refs, 'Reference', 'Value') }}{% endif %}
+    {% if report.metadata.input_hash %}<p>Input SHA-256 <code>{{ report.metadata.input_hash }}</code></p>{% endif %}
+  </section>
+  {% endif %}
+  {% if report.steps %}
+  {% block steps scoped %}
+  <section><h2>Calculation steps</h2>{{ steps_table(report.steps) }}</section>
+  {% endblock %}
+  {% endif %}
+</article>
+{% endfor %}
+</main>
+</body>
+</html>

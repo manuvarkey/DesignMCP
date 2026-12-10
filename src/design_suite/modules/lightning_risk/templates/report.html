@@ -1,0 +1,312 @@
+{% extends 'base_report.html' %}
+
+{% set risk_names = {
+  'R1': 'Loss of life or permanent injury',
+  'R2': 'Loss of service to the public',
+  'R3': 'Loss of cultural heritage',
+  'R4': 'Economic loss'
+} %}
+{% set damage = {
+  'RA': ('Shock', 'Flash to the structure'),
+  'RB': ('Physical damage', 'Flash to the structure'),
+  'RC': ('System failure', 'Flash to the structure'),
+  'RM': ('System failure', 'Flash near the structure'),
+  'RU': ('Shock', 'Flash to an incoming line'),
+  'RV': ('Physical damage', 'Flash to an incoming line'),
+  'RW': ('System failure', 'Flash to an incoming line'),
+  'RZ': ('System failure', 'Flash near an incoming line')
+} %}
+{% set parameter_names = {
+  'flash_density': 'Ground flash density',
+  'lps_class': 'Lightning protection class',
+  'bonding_spd': 'Bonding SPD level',
+  'economic_basis': 'Economic risk basis',
+  'surface': 'Ground or floor surface',
+  'life_physical_loss': 'Life-safety category for physical damage',
+  'life_system_loss': 'Life-safety category for system failure',
+  'economic_physical_loss': 'Economic category for physical damage',
+  'economic_system_loss': 'Economic category for system failure',
+  'type_factor': 'Line type factor',
+  'entrance': 'Shielding, grounding and isolation at entrance',
+  'withstand_voltage': 'Impulse withstand voltage',
+  'public_service': 'Public-service category',
+  'wiring': 'Internal wiring',
+  'coordinated_spd': 'Coordinated SPD level',
+  'internal_systems': 'Internal systems and activities',
+  'internal_system': 'Connected internal system'
+} %}
+
+{% macro symbol(code) -%}
+  {{ code[0] }}<sub>{{ code[1:] }}</sub>
+{%- endmacro %}
+{% macro parameter_value(value) -%}
+  {%- if value is mapping and 'unit' in value -%}
+    {{ value.value }} {{ value.unit }}
+  {%- elif value is boolean -%}
+    {{ 'Yes' if value else 'No' }}
+  {%- elif value is string -%}
+    {{ value|replace('_', ' ') }}
+  {%- elif value is sequence -%}
+    {{ value|sort|join(', ')|replace('_', ' ') if value else 'None' }}
+  {%- else -%}
+    {{ value }}
+  {%- endif -%}
+{%- endmacro %}
+{% macro parameters(values, omitted=(), include_null=false) %}
+<table class="pairs">
+  <thead><tr><th scope="col">Parameter</th><th scope="col">Value</th></tr></thead>
+  <tbody>{% for name, value in values.items() if name not in omitted and (include_null or value is not none) %}
+    <tr><th scope="row">{{ parameter_names.get(name, name|replace('_', ' ')|capitalize) }}</th>
+        <td>{{ parameter_value(value) if value is not none else 'None (cleared)' }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endmacro %}
+{% macro exposure(title, unit, structure_fields, line_fields, results) %}
+  <div class="table-scroll" role="region" aria-label="{{ title }}" tabindex="0">
+  <table>
+    <caption>{{ title }}</caption>
+    <colgroup><col style="width: 43%"><col style="width: 14%"><col style="width: 23%"><col style="width: 20%"></colgroup>
+    <thead><tr><th scope="col">Subject</th><th scope="col">Symbol</th><th scope="col" class="numeric">Value ({{ unit }})</th><th scope="col">IEC equation</th></tr></thead>
+    <tbody>
+      {% for field, reference in structure_fields %}
+      <tr><th scope="row">Structure</th><td>{{ symbol(field) }}</td>{{ numeric(results.structure[field], results.structure[field]|engineering) }}<td>{{ reference }}</td></tr>
+      {% endfor %}
+      {% for line in results.lines %}
+      {% set inputs = results.inputs.lines[loop.index0] %}
+      {% for field, reference in line_fields %}
+      {% set supplied = (field == 'AL' and inputs.direct_collection_area is not none) or
+                        (field == 'AI' and inputs.nearby_collection_area is not none) %}
+      <tr><th scope="row">{{ line.name }}</th><td>{{ symbol(field) }}</td>{{ numeric(line[field], line[field]|engineering) }}<td>{{ 'Input value' if supplied else reference }}</td></tr>
+      {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endmacro %}
+
+{% block page_title %}Lightning protection risk assessment{% if batch %} · Batch{% endif %}{% endblock %}
+{% block tool_title %}Lightning protection risk assessment{% endblock %}
+
+{% block index %}
+{% if report.results %}
+<nav class="report-index" aria-label="Report index">
+  <h2>Index</h2>
+  <ol>
+    <li><a href="#{{ report_id }}-risk">Risk assessment summary</a></li>
+    {% if report.results.cost_benefit %}<li><a href="#{{ report_id }}-annex-d">Cost-benefit analysis</a></li>{% endif %}
+    <li><a href="#{{ report_id }}-zones">Zone exposure and total risk</a></li>
+    <li><a href="#{{ report_id }}-events">Collection areas and dangerous events</a></li>
+    <li><a href="#{{ report_id }}-components">Risk components by zone</a></li>
+    {% if report.refs or report.metadata.input_hash %}<li><a href="#{{ report_id }}-references">References and traceability</a></li>{% endif %}
+    {% if report.steps %}<li><a href="#{{ report_id }}-annexure">Annexure · Inputs and calculation details</a></li>{% endif %}
+  </ol>
+</nav>
+{% endif %}
+{% endblock %}
+
+{% macro annual_money(value) -%}
+  {%- if value and value|abs < 0.01 -%}{{ value|engineering }}
+  {%- else -%}{{ '{:,.2f}'.format(value) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% block checks %}
+<section id="{{ report_id }}-risk">
+  <h2>Risk assessment summary</h2>
+  <div class="table-scroll"><table class="compact">
+    <caption>Annual risk and tolerable limits (× 10⁻⁵ per year)</caption>
+    <colgroup><col style="width: 46%"><col style="width: 18%"><col style="width: 18%"><col style="width: 18%"></colgroup>
+    <thead><tr><th scope="col">Loss considered</th><th scope="col" class="numeric">Risk</th><th scope="col" class="numeric">Limit</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+    {% for check in report.checks %}
+      {% set risk = check.rule.split()[0] %}
+      {% set shown = check.actual|comparison(check.limit, 5) %}
+      <tr><th scope="row">{{ symbol(risk) }} · {{ risk_names[risk] }}</th>
+        {{ numeric(check.actual, shown[0]) }}{{ numeric(check.limit, shown[1]) }}
+        <td class="{{ 'pass' if check.passed else 'fail' }}">{{ 'Pass' if check.passed else 'Fail' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="note">Checks compare full-precision values. Risk values are scaled for display.
+    {% if report.results.inputs.economic_basis == 'value_weighted' %}The R<sub>4</sub> row is the workbook comparison.{% endif %}
+  </p>
+</section>
+{% endblock %}
+
+{% block results %}
+{% set results = report.results %}
+{% set inputs = results.inputs %}
+{% set costs = results.cost_benefit %}
+{% if costs %}
+<section id="{{ report_id }}-annex-d">
+  <h2>Cost-benefit analysis</h2>
+  <p class="{{ 'pass' if costs.justified else 'fail' }}"><strong>{{ 'Economically justified' if costs.justified else 'Not economically justified' }}</strong></p>
+  <table>
+    <caption>Annual costs and savings ({{ costs.currency }}/year)</caption>
+    <colgroup><col style="width: 77%"><col style="width: 23%"></colgroup>
+    <thead><tr><th scope="col">Item</th><th scope="col" class="numeric">Amount</th></tr></thead>
+    <tbody>
+    <tr><th scope="row">Baseline loss · C<sub>L</sub> (D.2)</th>{{ numeric(costs.annual_baseline_loss, annual_money(costs.annual_baseline_loss)) }}</tr>
+    <tr><th scope="row">Residual loss after protection · C<sub>RL</sub> (D.4)</th>{{ numeric(costs.annual_residual_loss, annual_money(costs.annual_residual_loss)) }}</tr>
+    <tr><th scope="row">Annual protection cost · C<sub>PM</sub> (D.5)</th>{{ numeric(costs.annual_protection_cost, annual_money(costs.annual_protection_cost)) }}</tr>
+    </tbody>
+    <tfoot><tr><th scope="row">Annual savings · S<sub>M</sub> (D.6)</th>{{ numeric(costs.annual_savings, annual_money(costs.annual_savings)) }}</tr></tfoot>
+  </table>
+  <p class="note">Annex D justifies protection when annual savings are greater than zero. The R<sub>1</sub>–R<sub>3</sub> checks are evaluated separately.</p>
+  <div class="table-scroll" role="region" aria-label="Zone economic loss" tabindex="0">
+  <table>
+    <caption>Economic risk and annual loss by zone (R<sub>4</sub> × 10⁻⁵ per year)</caption>
+    <thead><tr><th scope="col">Zone</th><th scope="col" class="numeric">Baseline R<sub>4</sub></th>
+      <th scope="col" class="numeric">Protected R<sub>4</sub></th>
+      <th scope="col" class="numeric">Baseline loss ({{ costs.currency }}/year)</th>
+      <th scope="col" class="numeric">Residual loss ({{ costs.currency }}/year)</th></tr></thead>
+    <tbody>{% for zone in costs.zones %}
+      <tr><th scope="row">{{ zone.name }}</th>
+        {{ numeric(zone.baseline_r4, zone.baseline_r4|engineering(3, 5)) }}
+        {{ numeric(zone.protected_r4, zone.protected_r4|engineering(3, 5)) }}
+        {{ numeric(zone.annual_baseline_loss, annual_money(zone.annual_baseline_loss)) }}
+        {{ numeric(zone.annual_residual_loss, annual_money(zone.annual_residual_loss)) }}
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+<section id="{{ report_id }}-zones">
+  <h2>Zone exposure and total risk</h2>
+  <div class="table-scroll"><table class="compact">
+    <caption>People, time present and public-service users</caption>
+    <thead><tr><th scope="col">Zone</th><th scope="col" class="numeric">People</th><th scope="col" class="numeric">Time present</th><th scope="col" class="numeric">Service users</th></tr></thead>
+    <tbody>{% for zone in inputs.zones %}
+      <tr><th scope="row">{{ zone.name }}</th><td class="numeric">{{ zone.people }}</td>
+        <td class="numeric">{{ parameter_value(zone.time_present) }}</td><td class="numeric">{{ zone.service_users }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><th scope="row">Structure totals</th><td class="numeric">{{ inputs.total_people }}</td><td></td><td class="numeric">{{ inputs.total_service_users }}</td></tr></tfoot>
+  </table></div>
+  <h3>Risk by zone</h3>
+  <div class="table-scroll"><table class="compact">
+    <caption>Zone contributions (× 10⁻⁵ per year)</caption>
+    <thead><tr><th scope="col" style="width: 32%">Zone</th>
+    {% for risk in risk_names %}<th scope="col" class="numeric">{{ symbol(risk) }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for zone in results.zones %}
+      <tr><th scope="row">{{ zone.name }}</th>{% for risk in risk_names %}
+        {{ numeric(zone.risks[risk], zone.risks[risk]|engineering(3, 5)) }}
+      {% endfor %}</tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><th scope="row">Structure total</th>{% for risk in risk_names %}
+      {{ numeric(results.risks[risk], results.risks[risk]|engineering(3, 5)) }}
+    {% endfor %}</tr></tfoot>
+  </table></div>
+</section>
+<section id="{{ report_id }}-events">
+  <h2>Collection areas and dangerous events</h2>
+  {{ exposure('Equivalent collection areas', 'm²',
+              [('AD', 'A.2–A.3'), ('AM', 'A.7')],
+              [('ADJ', 'A.2–A.3'), ('AL', 'A.9'), ('AI', 'A.11')], results) }}
+  <h3>Expected annual events</h3>
+  {{ exposure('Event rates by source', '1/year',
+              [('ND', 'A.4'), ('NM', 'A.6')],
+              [('NDJ', 'A.5'), ('NL', 'A.8'), ('NI', 'A.10')], results) }}
+</section>
+<section id="{{ report_id }}-components">
+  <h2>Risk components by zone</h2>
+  <p class="note">Values are in units of 10⁻⁵ per year. Positive components below 0.001 are marked &lt; 0.001. A zero indicates an exact zero.</p>
+  {% for zone in results.zones %}
+  <h3>{{ zone.name }}</h3>
+  <div class="table-scroll" role="region" aria-label="{{ zone.name }} risk components" tabindex="0"><table>
+    <colgroup><col style="width: 13%"><col style="width: 33%"><col span="4" style="width: 13.5%"></colgroup>
+    <thead><tr><th scope="col">Symbol</th><th scope="col">Damage and source</th>
+      {% for risk in risk_names %}<th scope="col" class="numeric">{{ symbol(risk) }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for component, description in damage.items() %}
+      <tr><th scope="row">{{ symbol(component) }}</th><td>{{ description[0] }} · {{ description[1]|lower }}</td>
+        {% for risk in risk_names %}
+        {% set value = zone.components[risk][component] %}{{ numeric(value, value|risk_component) }}
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row" colspan="2">Zone total</th>
+      {% for risk in risk_names %}{{ numeric(zone.risks[risk], zone.risks[risk]|engineering(3, 5)) }}{% endfor %}
+    </tr></tfoot>
+  </table></div>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block steps %}
+{% set inputs = report.results.inputs %}
+<hr class="page-boundary">
+<section class="annexure" id="{{ report_id }}-annexure">
+  <h2>Annexure · Inputs and calculation details</h2>
+  <h3>Assessment inputs</h3>
+  <h4>Environment and structure</h4>
+  {{ parameters(dict(flash_density=inputs.flash_density, economic_basis=inputs.economic_basis,
+                     total_structure_value=inputs.total_structure_value, **inputs.structure)) }}
+  {% for line in inputs.lines %}
+  <h3>Incoming line · {{ line.name }}</h3>
+  {{ parameters(line, ('name', 'adjacent_structure')) }}
+  {% if line.adjacent_structure %}
+  <h4>Adjacent structure · {{ line.name }}</h4>
+  {{ parameters(line.adjacent_structure) }}
+  {% endif %}
+  {% endfor %}
+  {% for zone in inputs.zones %}
+  <h3>Zone factors · {{ zone.name }}</h3>
+  {{ parameters(zone, ('name', 'people', 'time_present', 'service_users', 'assets', 'line_protection', 'standalone_systems')) }}
+  {% if zone.assets.values()|sum %}
+  <h4>Asset values · {{ zone.name }}</h4>
+  {{ parameters(zone.assets) }}
+  {% endif %}
+  {% if zone.line_protection %}
+  <h4>Line protection · {{ zone.name }}</h4>
+  <div class="table-scroll" role="region" aria-label="{{ zone.name }} line protection" tabindex="0">
+  <table>
+    <colgroup><col style="width: 20%"><col style="width: 24%"><col style="width: 14%">
+      <col style="width: 14%"><col style="width: 14%"><col style="width: 14%"></colgroup>
+    <thead><tr><th scope="col">Line</th><th scope="col">Wiring</th><th scope="col">SPD level</th>
+      <th scope="col">Shielded</th><th scope="col">Isolated</th><th scope="col">Connected</th></tr></thead>
+    <tbody>{% for line_name, protection in zone.line_protection.items() %}
+      <tr><th scope="row">{{ line_name }}</th><td>{{ parameter_value(protection.wiring) }}</td>
+        <td>{{ parameter_value(protection.coordinated_spd) }}</td><td>{{ parameter_value(protection.shielded_internal_system) }}</td>
+        <td>{{ parameter_value(protection.isolated_from_induction) }}</td><td>{{ parameter_value(protection.internal_system) }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% for system in zone.standalone_systems %}
+  <h4>Standalone system · {{ zone.name }} · {{ system.name }}</h4>
+  {{ parameters(system, ('name',)) }}
+  {% endfor %}
+  {% endfor %}
+  {% if inputs.cost_benefit %}
+  {% set scenario = inputs.cost_benefit %}
+  <h3>Annex D financial inputs</h3>
+  {{ parameters(scenario, ('baseline',)) }}
+  <h3>Baseline protection changes</h3>
+  <p class="note">The baseline inherits proposed inputs except for the protection settings listed here.</p>
+  {% if scenario.baseline.get('structure') %}
+  <h4>Structure</h4>
+  {{ parameters(scenario.baseline.structure, include_null=true) }}
+  {% endif %}
+  {% for name, protection in scenario.baseline.get('zones', {}).items() %}
+    {% set zone_settings = protection.items()|rejectattr('0', 'in', ('line_protection', 'standalone_systems'))|list %}
+    {% if zone_settings %}
+      <h4>{{ name }}</h4>
+      {{ parameters(dict(zone_settings), include_null=true) }}
+    {% endif %}
+    {% for line, settings in protection.get('line_protection', {}).items() if settings %}
+      <h4>{{ name }} · Line {{ line }}</h4>
+      {{ parameters(settings, include_null=true) }}
+    {% endfor %}
+    {% for system, settings in protection.get('standalone_systems', {}).items() if settings %}
+      <h4>{{ name }} · Standalone system {{ system }}</h4>
+      {{ parameters(settings, include_null=true) }}
+    {% endfor %}
+  {% endfor %}
+  {% endif %}
+  <h3>Calculation steps</h3>
+  <p class="note">A dash in the unit column denotes a dimensionless fraction. The JSON output includes full-precision values and all calculation steps.</p>
+  {{ steps_table(report.steps|rejectattr('formula', 'equalto', '0')) }}
+</section>
+{% endblock %}

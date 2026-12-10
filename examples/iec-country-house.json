@@ -1,0 +1,74 @@
+{
+  "refs": {
+    "case": "Country house",
+    "standard_reference": "IEC 62305-2:2010, E.2, Tables E.1–E.8"
+  },
+  "inputs": {
+    "structure": {
+      "length": {
+        "value": 15,
+        "unit": "m"
+      },
+      "width": {
+        "value": 20,
+        "unit": "m"
+      },
+      "height": {
+        "value": 6,
+        "unit": "m"
+      },
+      "location": "isolated"
+    },
+    "flash_density": {
+      "value": 4,
+      "unit": "1/km^2/year"
+    },
+    "total_people": 5,
+    "lines": [
+      {
+        "name": "Power",
+        "kind": "power",
+        "length": {
+          "value": 1000,
+          "unit": "m"
+        },
+        "installation": "buried",
+        "environment": "rural",
+        "entrance": "unshielded_buried",
+        "withstand_voltage": {
+          "value": 2.5,
+          "unit": "kV"
+        }
+      },
+      {
+        "name": "Telecom",
+        "kind": "telecom",
+        "length": {
+          "value": 1000,
+          "unit": "m"
+        },
+        "installation": "aerial",
+        "environment": "rural",
+        "entrance": "unshielded_aerial",
+        "withstand_voltage": {
+          "value": 1.5,
+          "unit": "kV"
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "Z2 · Inside",
+        "people": 5,
+        "surface": "asphalt_linoleum_or_wood",
+        "fire_risk": "low",
+        "life_physical_loss": "hospital_hotel_school_civic",
+        "line_protection": {
+          "Power": {
+            "wiring": "reduced_loop"
+          }
+        }
+      }
+    ]
+  }
+}

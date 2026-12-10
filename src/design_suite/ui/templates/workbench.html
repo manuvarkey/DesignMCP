@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design Suite · Workbench</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='workbench.css') }}">
+  <script type="module" src="{{ url_for('static', path='workbench.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#input-heading">Skip to inputs</a>
+  <div class="workspace">
+    <aside class="sidebar">
+      <header class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><strong>Design Suite</strong><span>Workbench</span></div>
+      </header>
+      <nav class="tools" aria-label="Calculation tools">
+        <h2>Tools</h2>
+        {% for tool in tools %}
+        <button type="button" class="tool-button" data-tool="{{ tool.name }}" aria-pressed="false">
+          <span>{{ tool.name|replace('_', ' ')|capitalize }}</span>
+          <small>{{ tool.standard_code }}</small>
+        </button>
+        {% else %}<p>No calculation tools are registered.</p>{% endfor %}
+      </nav>
+    </aside>
+
+    <main class="main">
+      <section class="inputs-pane" aria-labelledby="input-heading">
+        <header class="pane-header">
+          <h1 id="input-heading" tabindex="-1">Calculation inputs</h1>
+          <p id="tool-meta" class="quiet"></p>
+          <div class="actions input-actions">
+            <button type="button" id="load-example" disabled>Load example</button>
+            <button type="button" id="upload-input" disabled>Upload JSON</button>
+            <button type="button" id="save-input" disabled>Download input</button>
+            <button type="button" id="toggle-raw" aria-pressed="false" disabled>Raw JSON</button>
+            <input id="file-input" type="file" accept=".json,application/json" hidden>
+          </div>
+        </header>
+        <div class="inputs-body" id="input-body">
+          <div class="error-banner" id="errors" hidden>
+            <div class="error-header">
+              <strong id="error-heading">Check calculation inputs</strong>
+              <button type="button" id="dismiss-errors" aria-label="Dismiss errors">Dismiss</button>
+            </div>
+            <ul id="error-list" aria-live="polite"></ul>
+          </div>
+          <p id="input-notice" class="quiet" role="status">Select a tool to get started.</p>
+          <form id="input-form" novalidate hidden>
+            <div id="visual-form">
+              <details class="references" id="references">
+                <summary>References <code>refs</code></summary>
+                <div class="references-body">
+                  <div id="reference-rows"></div>
+                  <button type="button" id="add-reference">+ Add reference</button>
+                </div>
+              </details>
+              <div id="schema-fields"></div>
+            </div>
+            <div id="raw-editor" hidden>
+              <label for="raw-json">Request JSON</label>
+              <textarea id="raw-json" spellcheck="false" autocapitalize="off"></textarea>
+            </div>
+          </form>
+        </div>
+        <footer class="run-bar">
+          <button type="submit" form="input-form" id="run-calculation" class="primary" disabled>Run calculation</button>
+          <span class="keyboard-hint" aria-hidden="true"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+        </footer>
+      </section>
+
+      <section class="report-pane" aria-labelledby="report-heading">
+        <header class="pane-header report-header">
+          <div class="report-title">
+            <h2 id="report-heading">Report</h2>
+            <span id="result-status" class="status" role="status" hidden></span>
+          </div>
+          <div class="actions">
+            <button type="button" id="print-report" disabled>Print / Save PDF</button>
+            <button type="button" id="save-html" disabled>HTML</button>
+            <button type="button" id="save-result" disabled>Result JSON</button>
+          </div>
+        </header>
+        <div class="preview">
+          <div class="preview-empty" id="preview-empty">
+            <span class="paper-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+            <p id="preview-message">Run a calculation to preview its report.</p>
+          </div>
+          <iframe id="report-frame" title="Calculation report" sandbox="allow-same-origin allow-modals"
+                  referrerpolicy="no-referrer" hidden></iframe>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
