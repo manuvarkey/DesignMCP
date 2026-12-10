@@ -118,13 +118,13 @@ def test_installed_cli_json_and_html(tmp_path):
     source = tmp_path / "input.json"
     output = tmp_path / "result.json"
     report = tmp_path / "report.html"
-    source.write_text(json.dumps(request))
+    source.write_text(json.dumps(request), encoding="utf-8")
     assert main(["run", "lightning_risk", "--input", str(source),
                  "--output", str(output), "--html", str(report)]) == 0
-    result = json.loads(output.read_text())
+    result = json.loads(output.read_text(encoding="utf-8"))
     assert result["status"] == "warning"
     assert all(check["passed"] for check in result["checks"])
-    html = report.read_text()
+    html = report.read_text(encoding="utf-8")
     assert html == HTMLReportRenderer(LightningRiskTool.report_package).render(result)
     for expected in ("Lightning protection risk assessment", "Risk assessment summary",
                      "Collection areas and dangerous events", "Risk components by zone",
