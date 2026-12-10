@@ -15,6 +15,7 @@ from mcp.client.stdio import stdio_client
 
 from design_suite.core.registry import get_tool, list_tools
 from design_suite.mcp.__main__ import config_text
+from design_suite.mcp.registration import local_command, server_command
 
 
 @pytest.mark.parametrize("client_name", ["codex", "claude-code"])
@@ -94,3 +95,27 @@ def test_client_config_preserves_windows_and_unicode_paths(monkeypatch):
     monkeypatch.setattr(sys, "executable", command)
     assert tomllib.loads(config_text("codex"))["mcp_servers"]["design-mcp"]["command"] == command
     assert json.loads(config_text("claude-code"))["mcpServers"]["design-mcp"]["command"] == command
+
+
+def test_windows_launcher_registers_and_checks_with_console_binary(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "DesignMCP-Launcher.exe"))
+    console = str(tmp_path / "DesignMCP.exe")
+    assert local_command("check") == (console, ["check"])
+    assert server_command() == (console, ["serve"])
+
+
+def test_appimage_registration_uses_persistent_image_path(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    appdir = tmp_path / "extracted"
+    executable = appdir / "usr" / "lib" / "DesignMCP" / "DesignMCP"
+    image = tmp_path / "DesignMCP.AppImage"
+    monkeypatch.setenv("APPDIR", str(appdir))
+    monkeypatch.setenv("APPIMAGE", str(image))
+    monkeypatch.setattr(sys, "executable", str(executable))
+    assert server_command() == (str(image), ["--appimage-extract-and-run", "serve"])
+    assert local_command("check") == (str(executable), ["check"])
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "portable" / "DesignMCP"))
+    assert server_command() == (sys.executable, ["serve"])

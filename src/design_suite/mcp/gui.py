@@ -2,7 +2,7 @@
 
 import sys
 
-from PySide6.QtCore import QProcess, QTimer, Qt
+from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
 from PySide6.QtGui import QColor, QCloseEvent, QFont, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -14,13 +14,13 @@ from PySide6.QtWidgets import (
     QPushButton,
     QStackedWidget,
     QTabBar,
-    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
 
 from .desktop_fonts import desktop_fonts
-from .registration import CLIENTS, config_text
+from .help_view import HelpView
+from .registration import CLIENTS, config_text, local_command
 
 STYLE = """
 QWidget#launcher { background: #f0f0f0; color: #202020; }
@@ -36,6 +36,7 @@ QPlainTextEdit {
     selection-background-color: #245e92; selection-color: #fff;
 }
 QTextBrowser { background: #f0f0f0; color: #202020; border: 0; padding: 10px; }
+QLineEdit, QListWidget { background: #fff; color: #202020; border: 1px solid #aaa; padding: 4px; }
 QPushButton, QTabBar::tab {
     color: #202020; border: 1px solid #969696; border-radius: 3px; padding: 4px 10px;
     background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #fff, stop: 1 #e5e5e5);
@@ -54,25 +55,6 @@ QPushButton:focus, QTabBar::tab:focus, QPlainTextEdit:focus, QTextBrowser:focus 
 QFrame#connectionIndicator { border: 1px solid #505050; border-radius: 4px; }
 """
 
-HELP = """
-<h2>Connect your client</h2>
-<p>Select a client in <b>Connect</b> and copy its configuration. Add it to the client's
-MCP settings and reload the client. The client starts <code>design-mcp</code>
-when it connects, so you can close this window.</p>
-<h2>Run a design calculation</h2>
-<ol>
-<li>Ask your client for a <code>get_design_example</code> request for a calculator
-such as <code>lumen_method</code>.</li>
-<li>Run that calculator with the request and review its status and checks.</li>
-<li>Ask for <code>render_design_report</code> to get a standalone HTML report.</li>
-</ol>
-<h2>Check the connection</h2>
-<p><b>Test connection</b> starts a temporary local server and reads the MCP tool
-catalog. If the test succeeds but your client cannot connect, check that it
-uses the same command and arguments as the configuration shown here.</p>
-"""
-
-
 class Launcher(QWidget):
     """Display client registration and test the corresponding server command."""
 
@@ -88,9 +70,7 @@ class Launcher(QWidget):
 
         self.pages = QStackedWidget()
         self.pages.addWidget(self._connect_page())
-        self.help_page = QTextBrowser()
-        self.help_page.document().setDefaultFont(ui_font)
-        self.help_page.setHtml(HELP)
+        self.help_page = HelpView()
         self.pages.addWidget(self.help_page)
 
         layout = QVBoxLayout(self)
@@ -100,6 +80,10 @@ class Launcher(QWidget):
         layout.addWidget(self.pages, 1)
 
         self.process = QProcess(self)
+        if getattr(sys, "frozen", False):
+            environment = QProcessEnvironment.systemEnvironment()
+            environment.insert("PYINSTALLER_RESET_ENVIRONMENT", "1")
+            self.process.setProcessEnvironment(environment)
         self.process.errorOccurred.connect(self._process_error)
         self.process.finished.connect(self._process_finished)
         self.copy_reset = QTimer(self)
@@ -257,7 +241,7 @@ class Launcher(QWidget):
         self.test_button.setEnabled(False)
         self.status.setText("Connecting to the local server…")
         self.indicator.setStyleSheet("background: #888;")
-        self.process.start(sys.executable, ["-P", "-X", "utf8", "-m", "design_suite.mcp", "check"])
+        self.process.start(*local_command("check"))
 
     def _process_error(self, error: QProcess.ProcessError) -> None:
         if error == QProcess.ProcessError.FailedToStart:

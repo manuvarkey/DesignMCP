@@ -33,7 +33,14 @@ def test_launcher_copies_each_configuration_and_checks_connection(monkeypatch):
 
         QTest.mouseClick(launcher.help_button, Qt.MouseButton.LeftButton)
         assert launcher.pages.currentWidget() is launcher.help_page
-        assert "render_design_report" in launcher.help_page.toPlainText()
+        assert "render_design_report" in launcher.help_page.workflow.toPlainText()
+        launcher.help_page.setCurrentIndex(1)
+        launcher.help_page.search.setText("roughness_method")
+        assert launcher.help_page.tools.currentItem().text() == "gravity_pipe"
+        assert "Choices camp, constant" in launcher.help_page.details.toPlainText()
+        launcher.help_page.search.setText("outlet_minus_inlet_velocity_head")
+        assert launcher.help_page.tools.currentItem().text() == "pump_head"
+        assert "Units m, ft" in launcher.help_page.details.toPlainText()
         QTest.mouseClick(launcher.connect_button, Qt.MouseButton.LeftButton)
         QTest.mouseClick(launcher.test_button, Qt.MouseButton.LeftButton)
         assert not launcher.test_button.isEnabled()

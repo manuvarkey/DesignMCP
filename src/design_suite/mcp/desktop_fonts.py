@@ -11,10 +11,16 @@ from PySide6.QtGui import QFont, QFontDatabase
 
 
 def _gnome_font(setting: str, fallback: QFont) -> QFont:
+    environment = os.environ.copy()
+    if getattr(sys, "frozen", False):
+        if "LD_LIBRARY_PATH_ORIG" in environment:
+            environment["LD_LIBRARY_PATH"] = environment["LD_LIBRARY_PATH_ORIG"]
+        else:
+            environment.pop("LD_LIBRARY_PATH", None)
     try:
         result = subprocess.run(
             ["gsettings", "get", "org.gnome.desktop.interface", setting],
-            capture_output=True, encoding="utf-8", check=True, timeout=1,
+            capture_output=True, encoding="utf-8", check=True, timeout=1, env=environment,
         )
         description = ast.literal_eval(result.stdout.strip())
         if isinstance(description, str) and description:

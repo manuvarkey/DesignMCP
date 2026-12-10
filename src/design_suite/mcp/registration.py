@@ -1,7 +1,9 @@
 """Shared process command and configuration for local MCP clients."""
 
 import json
+import os
 import sys
+from pathlib import Path
 
 from . import SERVER_NAME
 
@@ -12,9 +14,26 @@ CLIENTS = {
 }
 
 
+def local_command(action: str) -> tuple[str, list[str]]:
+    """Return the local executable for a source or bundled command."""
+    if not getattr(sys, "frozen", False):
+        return sys.executable, ["-P", "-X", "utf8", "-m", "design_suite.mcp", action]
+    executable = Path(sys.executable)
+    if sys.platform == "win32":
+        executable = executable.with_name("DesignMCP.exe")
+    return str(executable), [action]
+
+
 def server_command() -> tuple[str, list[str]]:
-    """Return the interpreter and arguments for a stdio server process."""
-    return sys.executable, ["-P", "-m", "design_suite.mcp", "serve"]
+    """Return a stdio command that remains valid after the launcher closes."""
+    if not getattr(sys, "frozen", False):
+        return sys.executable, ["-P", "-m", "design_suite.mcp", "serve"]
+    if sys.platform.startswith("linux"):
+        image = os.environ.get("APPIMAGE")
+        directory = os.environ.get("APPDIR")
+        if image and directory and Path(sys.executable).is_relative_to(directory):
+            return image, ["--appimage-extract-and-run", "serve"]
+    return local_command("serve")
 
 
 def config_text(client: str) -> str:

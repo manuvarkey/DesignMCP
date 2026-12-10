@@ -83,6 +83,24 @@ Choose **Codex**, **Claude Code**, or **Other client** in the **Connect** view a
 
 The layout and palette follow the MIT-licensed ConstructionMCP launcher. The app uses the desktop’s UI and monospace fonts, reading the configured families and sizes from GNOME where available.
 
+In **Help**, use **Workflow** to follow a calculation through review and report export or copy an example request. **Tool options** searches the published MCP schemas by tool name or input field, including required fields, units, defaults, and choices. **Troubleshooting** covers connecting clients and running the packaged application.
+
+### Windows and Linux packages
+
+Download the artifact for your operating system from the [Desktop packages workflow](https://github.com/manuvarkey/DesignMCP/actions/workflows/desktop-packages.yml). The workflow builds Windows x64 and Linux x86-64 packages and verifies the bundled MCP server before uploading them.
+
+- **Windows:** Extract `DesignMCP-windows-x64.zip` and open `DesignMCP-Launcher.exe`. Keep `DesignMCP.exe` and the `_internal` directory beside the launcher. The copied MCP configuration points to `DesignMCP.exe`.
+- **Linux:** Make `DesignMCP-x86_64.AppImage` executable with `chmod +x DesignMCP-x86_64.AppImage`, then run it. If FUSE is unavailable, use `APPIMAGE_EXTRACT_AND_RUN=1 ./DesignMCP-x86_64.AppImage`. The generated MCP configuration uses extract-and-run mode. For the portable archive, unpack it and run `DesignMCP/DesignMCP`.
+
+Build on the target operating system with the virtual environment active.
+
+```sh
+python -m pip install -e '.[gui,bundle]'
+python scripts/build_binary.py
+```
+
+The native build is in `dist/DesignMCP`. On Linux, put `appimagetool` on your PATH or set `APPIMAGETOOL` to its executable path, then run `./scripts/build_appimage.sh`. Set `APPIMAGE_RUNTIME` to a local type-2 runtime to use it directly. Linux builds use the host's display libraries and are best built on the oldest Linux distribution you intend to support. [PyInstaller platform notes](https://pyinstaller.org/en/stable/usage.html#making-linux-apps-forward-compatible)
+
 ### Terminal setup
 
 For terminal-only use, install the MCP extra in the Python environment the client should launch.

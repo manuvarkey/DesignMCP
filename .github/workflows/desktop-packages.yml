@@ -1,0 +1,69 @@
+name: Desktop packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Linux window and packaging libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libxcb-cursor0 libxkbcommon-x11-0
+      - name: Install dependencies
+        run: python -m pip install -e ".[gui,bundle,test]"
+      - name: Run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+      - name: Build native distribution
+        run: python scripts/build_binary.py
+      - name: Verify and zip Windows distribution
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python scripts/smoke_bundle.py dist/DesignMCP/DesignMCP.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path dist/DesignMCP/DesignMCP-Launcher.exe)) { throw 'Windowed executable missing' }
+          Compress-Archive -Path dist/DesignMCP -DestinationPath dist/DesignMCP-windows-x64.zip
+      - name: Verify Linux distribution and build AppImage
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/smoke_bundle.py dist/DesignMCP/DesignMCP
+          tools="$(mktemp -d)"
+          gh release download continuous --repo AppImage/appimagetool --pattern appimagetool-x86_64.AppImage --dir "$tools"
+          gh release download continuous --repo AppImage/type2-runtime --pattern runtime-x86_64 --dir "$tools"
+          chmod +x "$tools/appimagetool-x86_64.AppImage"
+          APPIMAGETOOL="$tools/appimagetool-x86_64.AppImage" APPIMAGE_RUNTIME="$tools/runtime-x86_64" scripts/build_appimage.sh
+          python scripts/smoke_bundle.py --appimage dist/DesignMCP-x86_64.AppImage
+          tar -C dist -czf dist/DesignMCP-linux-x86_64.tar.gz DesignMCP
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: DesignMCP-windows-x64
+          path: dist/DesignMCP-windows-x64.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: DesignMCP-linux-x86_64
+          path: |
+            dist/DesignMCP-linux-x86_64.tar.gz
+            dist/DesignMCP-x86_64.AppImage
+          if-no-files-found: error

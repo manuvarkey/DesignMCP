@@ -18,6 +18,8 @@ def main(argv: list[str] | None = None) -> int:
     config = commands.add_parser("config", help="print copyable client configuration")
     config.add_argument("client", choices=CLIENTS)
     options = parser.parse_args(argv)
+    if options.action in ("config", "check") and hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     if options.action == "config":
         print(config_text(options.client))
         return 0
@@ -25,7 +27,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from .gui import open_launcher
         except ModuleNotFoundError as exc:
-            if exc.name != "PySide6":
+            if exc.name not in ("PySide6", "mcp"):
                 raise
             parser.exit(2, "Install the launcher with: python -m pip install -e '.[gui]'\n")
         return open_launcher()

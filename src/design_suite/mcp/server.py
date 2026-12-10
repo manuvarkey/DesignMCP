@@ -40,9 +40,8 @@ class HtmlReport(DesignModel):
     html: str
 
 
-@server.list_tools()
-async def available_tools() -> list[Tool]:
-    """Advertise request and result schemas from the calculation registry."""
+def tool_definitions() -> list[Tool]:
+    """Describe the calculators and utility tools exposed over MCP."""
     tools = []
     names = list_tools()
     for name in names:
@@ -76,6 +75,12 @@ async def available_tools() -> list[Tool]:
         ),
     ])
     return tools
+
+
+@server.list_tools()
+async def available_tools() -> list[Tool]:
+    """Advertise the current tool schemas."""
+    return tool_definitions()
 
 
 def _call(name: str, arguments: dict[str, Any]) -> dict[str, Any]:

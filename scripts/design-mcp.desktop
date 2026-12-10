@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Design MCP
+Comment=Connect engineering calculators to a local MCP client
+Exec=DesignMCP
+Icon=design-mcp
+Terminal=false
+Categories=Utility;Science;
