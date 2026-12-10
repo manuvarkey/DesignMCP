@@ -115,7 +115,8 @@ function showResult(draft) {
   const previous = response && draft.revision !== draft.resultRevision;
   status.hidden = !response;
   status.dataset.status = response?.status ?? "";
-  status.textContent = response ? (previous ? "Previous run" : fieldName(response.status)) : "";
+  const calculated = response?.status === "pass" && !response.result.checks.length;
+  status.textContent = response ? (previous ? "Previous run" : calculated ? "Calculated" : fieldName(response.status)) : "";
   if (frame.srcdoc !== (html ?? "")) {
     controls["print-report"].disabled = true;
     frame.srcdoc = html ?? "";

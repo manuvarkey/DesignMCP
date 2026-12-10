@@ -1,0 +1,68 @@
+{
+  "refs": {
+    "reference": "Heat Load with Solar Gains.xlsx, ROOM 1 method at a selected design hour"
+  },
+  "inputs": {
+    "transmission_surfaces": [
+      {
+        "name": "Exterior wall",
+        "net_area": {
+          "value": 20,
+          "unit": "m^2"
+        },
+        "u_value": {
+          "value": 2.28,
+          "unit": "W/(m^2*K)"
+        },
+        "effective_temperature_difference": {
+          "value": 11.45,
+          "unit": "delta_degC"
+        }
+      }
+    ],
+    "solar_gains": [
+      {
+        "name": "North glazing",
+        "glazed_area": {
+          "value": 5,
+          "unit": "m^2"
+        },
+        "solar_heat_gain_factor": {
+          "value": 237,
+          "unit": "W/m^2"
+        },
+        "shading_coefficient": 0.7,
+        "cooling_load_factor": 0.73
+      }
+    ],
+    "internal_gains": [
+      {
+        "name": "Occupants",
+        "sensible_gain": {
+          "value": 600,
+          "unit": "W"
+        },
+        "latent_gain": {
+          "value": 700,
+          "unit": "W"
+        }
+      }
+    ],
+    "outdoor_air": {
+      "volume_flow": {
+        "value": 180,
+        "unit": "m^3/h"
+      },
+      "indoor_dry_bulb": {
+        "value": 26,
+        "unit": "degC"
+      },
+      "outdoor_dry_bulb": {
+        "value": 37.2,
+        "unit": "degC"
+      },
+      "indoor_humidity_ratio": 0.0105,
+      "outdoor_humidity_ratio": 0.0168
+    }
+  }
+}

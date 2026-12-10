@@ -1,0 +1,32 @@
+{
+  "refs": {
+    "reference": "Battery sizing.xlsx, Calc C3:C20"
+  },
+  "inputs": {
+    "apparent_load": {
+      "value": 30,
+      "unit": "kVA"
+    },
+    "power_factor": 0.8,
+    "ups_efficiency": 0.9,
+    "batteries_per_string": 30,
+    "parallel_strings": 1,
+    "battery_nominal_voltage": {
+      "value": 12,
+      "unit": "V"
+    },
+    "cell_nominal_voltage": {
+      "value": 2,
+      "unit": "V"
+    },
+    "cell_float_voltage": {
+      "value": 2.25,
+      "unit": "V"
+    },
+    "cell_end_voltage": {
+      "value": 1.75,
+      "unit": "V"
+    },
+    "sizing_multiplier": 1
+  }
+}

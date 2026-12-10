@@ -1,0 +1,30 @@
+{% extends 'base_report.html' %}
+{% block results %}
+<section>
+  <h2>Results</h2>
+  <div class="table-scroll" role="region" aria-label="Octave-band results" tabindex="0">
+    <table class="compact">
+      <thead><tr>
+        <th scope="col">Frequency (Hz)</th>
+        <th scope="col" class="numeric">Combined SPL (dB)</th>
+        <th scope="col">Path levels (dB)</th>
+      </tr></thead>
+      <tbody>
+      {% for band in report.results.octave_bands %}
+        <tr>
+          <th scope="row">{{ band.frequency.value|int }}</th>
+          {{ numeric(band.combined_sound_pressure_level.value, band.combined_sound_pressure_level.value|engineering(5)) }}
+          <td>
+            <ul class="result-items">
+            {% for item in band.contributions %}
+              <li>{{ item.path }} <span title="{{ item.receiver_sound_pressure_level.value }}">{{ item.receiver_sound_pressure_level.value|engineering(5) }}</span></li>
+            {% endfor %}
+            </ul>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

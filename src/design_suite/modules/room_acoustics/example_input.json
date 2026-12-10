@@ -1,0 +1,79 @@
+{
+  "refs": {
+    "reference": "Accoustic calculations.ods, Calculation sheet method with illustrative path spectra"
+  },
+  "inputs": {
+    "paths": [
+      {
+        "name": "Supply fan",
+        "bands": [
+          {
+            "frequency_hz": 125,
+            "source_level_db": 83,
+            "net_path_loss_db": 40
+          },
+          {
+            "frequency_hz": 250,
+            "source_level_db": 83,
+            "net_path_loss_db": 40
+          },
+          {
+            "frequency_hz": 500,
+            "source_level_db": 79,
+            "net_path_loss_db": 35
+          },
+          {
+            "frequency_hz": 1000,
+            "source_level_db": 73,
+            "net_path_loss_db": 35
+          },
+          {
+            "frequency_hz": 2000,
+            "source_level_db": 69,
+            "net_path_loss_db": 35
+          },
+          {
+            "frequency_hz": 4000,
+            "source_level_db": 66,
+            "net_path_loss_db": 35
+          }
+        ]
+      },
+      {
+        "name": "Diffuser",
+        "bands": [
+          {
+            "frequency_hz": 125,
+            "source_level_db": 62,
+            "net_path_loss_db": 10
+          },
+          {
+            "frequency_hz": 250,
+            "source_level_db": 55,
+            "net_path_loss_db": 10
+          },
+          {
+            "frequency_hz": 500,
+            "source_level_db": 50,
+            "net_path_loss_db": 10
+          },
+          {
+            "frequency_hz": 1000,
+            "source_level_db": 46,
+            "net_path_loss_db": 10
+          },
+          {
+            "frequency_hz": 2000,
+            "source_level_db": 44,
+            "net_path_loss_db": 10
+          },
+          {
+            "frequency_hz": 4000,
+            "source_level_db": 43,
+            "net_path_loss_db": 10
+          }
+        ]
+      }
+    ]
+  }
+}

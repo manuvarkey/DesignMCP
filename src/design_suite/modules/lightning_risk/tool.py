@@ -168,6 +168,7 @@ def zone_risk(
 @register_tool
 class LightningRiskTool(BaseDesignTool[LightningRiskInput, LightningRiskOutput]):
     tool_name = "lightning_risk"
+    discipline = "electrical"
     tool_version = "0.1.0"
     standard_code = "IEC 62305-2:2010"
     input_schema = LightningRiskInput

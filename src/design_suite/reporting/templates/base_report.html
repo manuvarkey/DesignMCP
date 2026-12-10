@@ -23,10 +23,31 @@
   {% endfor %}</tbody>
 </table>
 {% endmacro %}
+{% macro result_name(key) -%}
+  {{- key|replace('_', ' ')|capitalize|replace('Ups', 'UPS') -}}
+{%- endmacro %}
+{% macro result_value(value) -%}
+  {%- if value is mapping and value.keys()|list|sort == ['unit', 'value'] -%}
+    <span title="{{ value.value }} {{ value.unit }}">{{ result_value(value.value) }} {{ value.unit|replace('^2', '²')|replace('^3', '³') }}</span>
+  {%- elif value is float -%}
+    <span title="{{ value }}">{{ value|engineering(5) }}</span>
+  {%- elif value is none -%}
+    <span title="Unavailable">–</span>
+  {%- elif value is mapping -%}
+    <dl class="result-list">{% for name, item in value.items() %}
+      <dt>{{ result_name(name) }}</dt><dd>{{ result_value(item) }}</dd>
+    {% endfor %}</dl>
+  {%- elif value is sequence and value is not string -%}
+    <ul class="result-items">{% for item in value %}<li>{{ result_value(item) }}</li>{% endfor %}</ul>
+  {%- else -%}
+    {{ display(value) }}
+  {%- endif -%}
+{%- endmacro %}
 {% macro numeric(value, label) -%}
   <td class="numeric" title="{{ value }}">{{ label }}</td>
 {%- endmacro %}
 {% macro steps_table(steps) %}
+<div class="table-scroll" role="region" aria-label="Calculation steps" tabindex="0">
 <table class="audit">
   <thead><tr><th scope="col">Step</th><th scope="col">Formula</th><th scope="col" class="numeric">Value</th><th scope="col">Unit</th></tr></thead>
   <tbody>{% for step in steps %}
@@ -34,13 +55,14 @@
     {% if step.unit == 'dimensionless' %}<td title="Dimensionless">–</td>{% else %}<td>{{ step.unit }}</td>{% endif %}</tr>
   {% endfor %}</tbody>
 </table>
+</div>
 {% endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block page_title %}{% if batch %}Batch calculation report{% else %}{{ reports[0].metadata.tool_name }} calculation report{% endif %}{% endblock %}</title>
+<title>{% block page_title %}{% if batch %}Batch calculation report{% else %}{{ result_name(reports[0].metadata.tool_name) }} calculation report{% endif %}{% endblock %}</title>
 <style>
   :root {
     color: #182b38;
@@ -73,6 +95,8 @@
   tbody tr:nth-child(even) { background: #f5f8fa; }
   th[scope="row"] { font-weight: 550; }
   .pairs th:first-child { width: 43%; }
+  .checks th:first-child { width: 44%; }
+  .checks th:nth-child(4) { width: 10%; }
   .audit th:first-child { width: 34%; }
   .audit th:nth-child(2) { width: 37%; }
   .audit th:nth-child(3) { width: 17%; }
@@ -81,6 +105,10 @@
   .table-scroll { overflow-x: auto; }
   td table { margin: .2rem 0; }
   td ol { margin: 0; padding-left: 1.3rem; }
+  .result-list, .result-items { margin: 0; }
+  .result-list dt { color: var(--muted); font-size: .9em; }
+  .result-list dd { margin: 0 0 .25em; }
+  .result-items { padding-inline-start: 1.1rem; }
   .status { display: inline-block; border: 1px solid currentColor; padding: .15rem .6rem; font-weight: 700; }
   .pass { color: #145c3d; } .fail, .error { color: #a02030; } .warning { color: #784d00; }
   .messages { border-inline-start: 3px solid currentColor; padding: .1rem .85rem; margin-top: .95rem; }
@@ -107,6 +135,7 @@
   }
   @media screen and (max-width: 42rem) {
     .table-scroll > table:not(.compact) { min-width: 31rem; }
+    .table-scroll > .section-details:not(.compact) { min-width: 39rem; }
     .compact { font-size: .9rem; }
     .compact th, .compact td { padding-inline: .27rem; }
   }
@@ -141,21 +170,21 @@
 {% if not loop.first %}<hr class="page-boundary">{% endif %}
 <article>
   <header class="report-header">
-    <h{{ 2 if batch else 1 }}>{% if batch %}Item {{ loop.index }} · {% endif %}{% block tool_title scoped %}{{ report.metadata.tool_name }}{% endblock %}</h{{ 2 if batch else 1 }}>
+    <h{{ 2 if batch else 1 }}>{% if batch %}Item {{ loop.index }} · {% endif %}{% block tool_title scoped %}{{ result_name(report.metadata.tool_name) }}{% endblock %}</h{{ 2 if batch else 1 }}>
     <p class="metadata">{{ report.metadata.standard_code }} · Tool {{ report.metadata.tool_version }} ·
       <time datetime="{{ report.metadata.timestamp }}">{{ report.metadata.timestamp }}</time></p>
-    <p class="status {{ report.status }}">{{ report.status|upper }}</p>
+    <p class="status {{ report.status }}">{{ 'CALCULATED' if report.status == 'pass' and not report.checks else report.status|upper }}</p>
   </header>
   {% block index scoped %}{% endblock %}
   {% if report.checks %}
   {% block checks scoped %}
   <section><h2>Compliance checks</h2>
-    <div class="table-scroll"><table>
+    <div class="table-scroll" role="region" aria-label="Compliance checks" tabindex="0"><table class="checks">
       <thead><tr><th scope="col">Rule</th><th scope="col" class="numeric">Actual</th><th scope="col" class="numeric">Limit</th><th scope="col">Unit</th><th scope="col">Result</th></tr></thead>
       <tbody>{% for check in report.checks %}
       {% set shown = check.actual|comparison(check.limit) %}
       <tr><th scope="row">{{ check.rule }}</th>{{ numeric(check.actual, shown[0]) }}{{ numeric(check.limit, shown[1]) }}
-        <td>{{ check.unit }}</td><td class="{{ 'pass' if check.passed else 'fail' }}">{{ 'Pass' if check.passed else 'Fail' }}</td></tr>
+        <td>{% if check.unit == 'dimensionless' %}<span title="Dimensionless">–</span>{% else %}{{ check.unit }}{% endif %}</td><td class="{{ 'pass' if check.passed else 'fail' }}">{{ 'Pass' if check.passed else 'Fail' }}</td></tr>
       {% endfor %}</tbody>
     </table></div>
   </section>
@@ -168,7 +197,33 @@
   {% endfor %}
   {% if report.results is not none %}
   {% block results scoped %}
-  <section><h2>Results</h2>{{ pairs(report.results) }}</section>
+  <section><h2>Results</h2>
+    {% set fields = report.results.items()|rejectattr('1', 'sequence')|list %}
+    {% set strings = report.results.items()|selectattr('1', 'string')|list %}
+    {# Mappings and strings also satisfy Jinja's sequence test. #}
+    {% set mappings = report.results.items()|selectattr('1', 'mapping')|list %}
+    {% if fields or strings or mappings %}
+    <table class="pairs">
+      <thead><tr><th scope="col">Measurement</th><th scope="col">Result</th></tr></thead>
+      <tbody>{% for key, value in report.results.items() if value is not sequence or value is mapping or value is string %}
+        <tr><th scope="row" data-field="{{ key }}">{{ result_name(key) }}</th><td>{{ result_value(value) }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% endif %}
+    {% for key, values in report.results.items() if values is sequence and values is not string and values is not mapping %}
+      <h3>{{ result_name(key) }}</h3>
+      {% set columns = values|table_columns %}
+      {% if columns %}
+      <div class="table-scroll" role="region" aria-label="{{ result_name(key) }}" tabindex="0"><table class="section-details">
+        <thead><tr>{% for column in columns %}<th scope="col">{{ result_name(column) }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in values %}
+          <tr>{% for column in columns %}<td>{{ result_value(row[column]) }}</td>{% endfor %}</tr>
+        {% endfor %}</tbody>
+      </table></div>
+      {% elif values %}{{ result_value(values) }}
+      {% else %}<p class="note">No entries.</p>{% endif %}
+    {% endfor %}
+  </section>
   {% endblock %}
   {% endif %}
   {% if report.refs or report.metadata.input_hash %}

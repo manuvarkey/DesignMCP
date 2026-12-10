@@ -18,7 +18,7 @@ export function isRecord(value) {
 }
 
 export function fieldName(key) {
-  return key.replace(/_/g, " ").replace(/^./, letter => letter.toUpperCase());
+  return key.replace(/_/g, " ").replace(/^./, letter => letter.toUpperCase()).replace(/\bups\b/gi, "UPS");
 }
 
 function pathFor(element, path) {

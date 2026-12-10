@@ -1,0 +1,73 @@
+{
+  "refs": {
+    "reference": "Pump selection sheet_Simple.xlsx, WELL to sump, with full-precision Darcy losses"
+  },
+  "inputs": {
+    "pump_flow": {
+      "value": 10,
+      "unit": "m^3/h"
+    },
+    "fluid_density": {
+      "value": 1000,
+      "unit": "kg/m^3"
+    },
+    "dynamic_viscosity": {
+      "value": 0.0008,
+      "unit": "Pa*s"
+    },
+    "static_head": {
+      "value": 24,
+      "unit": "m"
+    },
+    "outlet_minus_inlet_pressure_head": {
+      "value": 0,
+      "unit": "m"
+    },
+    "outlet_minus_inlet_velocity_head": {
+      "value": 0.03572820008920248,
+      "unit": "m"
+    },
+    "equipment_head_loss": {
+      "value": 0.5,
+      "unit": "m"
+    },
+    "pipe_sections": [
+      {
+        "name": "Delivery riser",
+        "length": {
+          "value": 9,
+          "unit": "m"
+        },
+        "internal_diameter": {
+          "value": 50,
+          "unit": "mm"
+        },
+        "absolute_roughness": {
+          "value": 0.15,
+          "unit": "mm"
+        },
+        "fitting_k_total": 0
+      },
+      {
+        "name": "Discharge line",
+        "length": {
+          "value": 50,
+          "unit": "m"
+        },
+        "internal_diameter": {
+          "value": 65,
+          "unit": "mm"
+        },
+        "absolute_roughness": {
+          "value": 0.15,
+          "unit": "mm"
+        },
+        "fitting_k_total": 9.6
+      }
+    ],
+    "pump_efficiency": 0.6,
+    "motor_efficiency": 1,
+    "head_margin_percent": 0,
+    "power_margin_percent": 20
+  }
+}

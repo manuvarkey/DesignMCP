@@ -1,0 +1,37 @@
+{
+  "refs": {
+    "reference": "Lift_Traffic_Analysis_Tool.xlsx, Up peak"
+  },
+  "inputs": {
+    "traffic_peak": "up_peak",
+    "served_occupants": 540,
+    "upper_floors": 9,
+    "floor_height": {
+      "value": 3.3,
+      "unit": "m"
+    },
+    "car_capacity": 15,
+    "car_count": 2,
+    "loading_percent": 80,
+    "rated_speed": {
+      "value": 1.5,
+      "unit": "m/s"
+    },
+    "door_open_time": {
+      "value": 3.2,
+      "unit": "s"
+    },
+    "door_close_time": {
+      "value": 3.2,
+      "unit": "s"
+    },
+    "single_floor_flight_time": {
+      "value": 3.6,
+      "unit": "s"
+    },
+    "passenger_transfer_time": {
+      "value": 1.2,
+      "unit": "s"
+    }
+  }
+}

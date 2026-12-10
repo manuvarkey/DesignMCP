@@ -1,0 +1,49 @@
+{
+  "refs": {
+    "reference": "Lumen Method Tabular.xlsx, Room 2 with corrected CU lookup"
+  },
+  "inputs": {
+    "room_length": {
+      "value": 5,
+      "unit": "m"
+    },
+    "room_width": {
+      "value": 4,
+      "unit": "m"
+    },
+    "ceiling_height": {
+      "value": 4.2,
+      "unit": "m"
+    },
+    "work_plane_height": {
+      "value": 0.85,
+      "unit": "m"
+    },
+    "luminaire_drop_from_ceiling": {
+      "value": 1,
+      "unit": "m"
+    },
+    "target_illuminance": {
+      "value": 500,
+      "unit": "lux"
+    },
+    "reference_luminous_flux": {
+      "value": 3600,
+      "unit": "lumen"
+    },
+    "input_power_per_luminaire": {
+      "value": 36,
+      "unit": "W"
+    },
+    "maintenance_factor": 0.722,
+    "photometric_table": {
+      "luminaire": "panel_2x2",
+      "ceiling_reflectance_percent": 70,
+      "wall_reflectance_percent": 50
+    },
+    "installed_grid": {
+      "along_length": 2,
+      "along_width": 2
+    }
+  }
+}

@@ -19,8 +19,8 @@
         <h2>Tools</h2>
         {% for tool in tools %}
         <button type="button" class="tool-button" data-tool="{{ tool.name }}" aria-pressed="false">
-          <span>{{ tool.name|replace('_', ' ')|capitalize }}</span>
-          <small>{{ tool.standard_code }}</small>
+          <span>{{ tool.name|replace('_', ' ')|capitalize|replace('Ups', 'UPS') }}</span>
+          <small>{{ tool.discipline|capitalize|replace('Hvac', 'HVAC') }}</small>
         </button>
         {% else %}<p>No calculation tools are registered.</p>{% endfor %}
       </nav>

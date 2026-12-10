@@ -127,6 +127,8 @@ class BaseDesignTool(ABC, Generic[InputT, OutputT]):
                 # Also cover non-finite numbers in output models supplied by other tools.
                 json.dumps(response.model_dump(mode="json"), allow_nan=False)
                 return response
+            except DomainError as exc:
+                errors = [Message(code="domain_error", message=str(exc))]
             except Exception:
                 errors = self._calculation_error()
         return self.response_schema(status="error", metadata=metadata, refs=refs, errors=errors)

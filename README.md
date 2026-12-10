@@ -1,6 +1,27 @@
 # Design Suite
 
-A Python 3.11+ calculation suite with JSON inputs and outputs, explicit units, and printable HTML reports. The first module assesses lightning risk using the supplied IEC 62305-2:2010 reference and workbook.
+A Python 3.11+ calculation suite with JSON inputs and outputs, explicit units, and printable HTML reports.
+
+## Design methods
+
+| Tool | Calculation |
+| --- | --- |
+| `lightning_risk` | IEC 62305-2:2010 lightning risk and protection economics |
+| `lumen_method` | Maintained average illuminance, luminaire count, and grid spacing checks |
+| `gravity_pipe` | Circular-pipe discharge and velocity at a specified depth using Manning n |
+| `pump_head` | Pipe and fitting losses, dynamic head, and pump power at duty flow |
+| `lift_traffic` | Up-peak, down-peak, and midday lift interval and five-minute capacity |
+| `ups_battery` | UPS battery power duty and string current at mean and end voltages |
+| `room_cooling_load` | Coincident room sensible and latent loads |
+| `room_acoustics` | Combined octave-band sound pressure at a receiver |
+
+Each tool has a **Load example** action in the workbench. You can also run a packaged example from the checkout.
+
+```sh
+./run.sh run lumen_method --input src/design_suite/modules/lumen_method/example_input.json --html /tmp/lumen-report.html
+```
+
+The [design methods reference audit](docs/design_methods_reference_audit.md) maps each tool to the supplied references and explains the calculation corrections and model limits.
 
 ## Quick start
 

@@ -10,6 +10,16 @@ from design_suite.core.schemas import OutputEnvelope
 from .numbers import comparison_values, engineering_number, risk_component
 
 
+def table_columns(rows: Sequence) -> list[str]:
+    """Use a shared table only when all records have the same fields."""
+    if not rows or not isinstance(rows[0], Mapping):
+        return []
+    fields = rows[0].keys()
+    if all(isinstance(row, Mapping) and row.keys() == fields for row in rows):
+        return list(fields)
+    return []
+
+
 class HTMLReportRenderer:
     def __init__(self, module_package: str | None = None) -> None:
         loaders = [PackageLoader("design_suite.reporting")]
@@ -23,6 +33,7 @@ class HTMLReportRenderer:
             engineering=engineering_number,
             comparison=comparison_values,
             risk_component=risk_component,
+            table_columns=table_columns,
         )
         self.template = self.environment.select_template(["report.html", "base_report.html"])
 

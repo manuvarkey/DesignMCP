@@ -1,0 +1,22 @@
+{
+  "refs": {
+    "reference": "Open channel pipe flow.ods, Calc row 7"
+  },
+  "inputs": {
+    "diameter": {
+      "value": 200,
+      "unit": "mm"
+    },
+    "water_depth": {
+      "value": 100,
+      "unit": "mm"
+    },
+    "slope": 0.0033333333333333335,
+    "full_manning_n": 0.011,
+    "roughness_method": "camp",
+    "minimum_flow": {
+      "value": 8,
+      "unit": "L/s"
+    }
+  }
+}
