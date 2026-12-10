@@ -68,12 +68,30 @@ Without `--input` and `--output`, the runner reads stdin and writes JSON to stdo
 
 ## Connect an MCP client
 
-Install the optional MCP dependency in the Python environment the client should launch.
+### Desktop launcher
+
+From the checkout, install the launcher into the project environment and open it.
+
+```sh
+.venv/bin/python -m pip install -e '.[gui]'
+./run.sh gui
+```
+
+If the environment does not exist yet, create it with `python3 -m venv .venv`. You can also open the launcher from the checkout with `python3 launch.py`. On Windows, use `py -3 -m venv .venv`, install with `.\.venv\Scripts\python.exe -m pip install -e '.[gui]'`, then run `py launch.py`.
+
+Choose **Codex**, **Claude Code**, or **Other client** in the **Connect** view and click **Copy config**. The launcher shows where to add the configuration. **Test connection** starts a temporary stdio session and displays the number of tools found. **Help** explains how to load an example, run a calculation, and request a report. The MCP client starts the server when it connects, so you can close the launcher after copying the settings.
+
+The layout and palette follow the MIT-licensed ConstructionMCP launcher. The app uses the desktop’s UI and monospace fonts, reading the configured families and sizes from GNOME where available.
+
+### Terminal setup
+
+For terminal-only use, install the MCP extra in the Python environment the client should launch.
 
 ```sh
 python -m pip install -e '.[mcp]'
 design-mcp config codex
 design-mcp config claude-code
+design-mcp check
 ```
 
 For Codex, merge the generated table into your user or project `config.toml`. For Claude Code, merge the generated `design-mcp` entry into `mcpServers` in the project's `.mcp.json`. The snippets use the current environment's absolute Python path. The client launches the server over local stdio. You can also use `design-mcp serve` or `./run.sh mcp serve` as the server entry point. [Codex MCP setup](https://developers.openai.com/codex/mcp) · [Claude Code MCP setup](https://code.claude.com/docs/en/mcp)
