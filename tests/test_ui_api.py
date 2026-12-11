@@ -19,6 +19,7 @@ def test_workbench_lists_registered_tools_and_serves_local_assets():
     page = client.get("/")
     assert page.status_code == 200
     assert f'data-tool="{TOOL}"' in page.text
+    assert 'id="load-example"' in page.text
     assert 'sandbox="allow-same-origin allow-modals"' in page.text
     assert client.get("/static/workbench.js").status_code == 200
     assert client.get("/static/workbench.css").status_code == 200

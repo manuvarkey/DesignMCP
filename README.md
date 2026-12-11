@@ -15,7 +15,7 @@ A Python 3.11+ calculation suite with JSON inputs and outputs, explicit units, a
 | `room_cooling_load` | Coincident room sensible and latent loads |
 | `room_acoustics` | Combined octave-band sound pressure at a receiver |
 
-Choose **Calculator example** when creating a design sheet to start from a packaged example. You can also run an example from the checkout.
+Click **Load example** to replace the current sheet’s inputs and shared links with the calculator example. You can also choose **Calculator example** when creating a sheet or run an example from the checkout.
 
 ```sh
 ./run.sh run lumen_method --input src/design_suite/modules/lumen_method/example_input.json --html /tmp/lumen-report.html

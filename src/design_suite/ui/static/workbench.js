@@ -30,6 +30,7 @@ let statuses = Object.create(null);
 let checked = new Set();
 let reportScope = emptyScope();
 let running = false;
+let loadingExample = false;
 
 async function request(url, body, html = false) {
   const response = await fetch(url, body === undefined ? undefined : {
@@ -240,6 +241,9 @@ function renderTree() {
 }
 
 function updateActions() {
+  $("load-example").disabled = loadingExample || Boolean(active && !active.metadata?.has_example);
+  $("load-example").textContent = loadingExample ? "Loading example…" : "Load example";
+  $("load-example").title = active ? "Replace this sheet’s inputs with the calculator example" : "Start a sheet from an example";
   $("run-selected").disabled = running || !checked.size;
   $("run-selected").textContent = running ? "Calculating…" : "Run selected";
   $("run-calculation").disabled = running || !active;
@@ -272,7 +276,34 @@ function editHeading(heading) {
   $("heading-name").focus();
 }
 
-function editSheet(sheet) {
+async function loadExample() {
+  if (!active) {
+    editSheet(undefined, "example");
+    return;
+  }
+  const draft = active;
+  if (loadingExample || !draft.metadata?.has_example) return;
+  const {sheet, editCount} = draft;
+  loadingExample = true;
+  updateActions();
+  try {
+    const input = await toolRequest("example", sheet.tool);
+    if (active !== draft || draft.editCount !== editCount) return;
+    draft.payload = input;
+    sheet.draft = json(input);
+    sheet.references_draft = null;
+    sheet.links = [];
+    recordEdit(sheet);
+    renderEditor();
+  } catch (error) {
+    if (active === draft) tell(error.message);
+  } finally {
+    loadingExample = false;
+    updateActions();
+  }
+}
+
+function editSheet(sheet, startWith = "blank") {
   const calculator = $("sheet-tool");
   const name = $("sheet-name");
   const dialog = $("sheet-dialog");
@@ -294,7 +325,7 @@ function editSheet(sheet) {
     "Unassigned", sheet?.condition_id);
   $("sheet-condition-row").hidden = calculator.value !== "room_cooling_load";
   $("sheet-start-row").hidden = Boolean(sheet);
-  $("sheet-start").value = "blank";
+  $("sheet-start").value = startWith;
   $("sheet-import").hidden = true;
   $("sheet-import").value = "";
   $("sheet-duplicate").hidden = $("sheet-remove").hidden = !sheet;
@@ -382,7 +413,7 @@ async function selectSheet(sheet) {
   if (token !== selectionToken) return;
   let payload;
   try { payload = parseRequest(sheet.draft); } catch { /* Preserve the raw draft. */ }
-  active = {sheet, metadata, payload, raw: !payload || !metadata};
+  active = {sheet, metadata, payload, raw: !payload || !metadata, editCount: 0};
   report = {sheet, html: ""};
   renderEditor();
   renderTree();
@@ -449,6 +480,7 @@ function showErrors(issues) {
 }
 
 function recordEdit(sheet) {
+  if (active?.sheet === sheet) active.editCount += 1;
   if (sheet.latest) statuses[sheet.id] = "stale";
   clearErrors();
   changed({inputs: true, tree: false});
@@ -842,6 +874,7 @@ window.addEventListener("beforeunload", event => {
 });
 $("heading-add").onclick = () => editHeading();
 $("sheet-new").onclick = () => editSheet();
+$("load-example").onclick = loadExample;
 $("sheet-settings").onclick = () => editSheet(active?.sheet);
 $("sheet-start").onchange = event => { $("sheet-import").hidden = event.target.value !== "import"; };
 for (const button of document.querySelectorAll("[data-close]")) button.onclick = () => $(button.dataset.close).close();
