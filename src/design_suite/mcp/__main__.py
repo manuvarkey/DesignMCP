@@ -1,4 +1,4 @@
-"""Launch the desktop app, serve MCP over stdio, or print configuration."""
+"""Launch the desktop app or workbench, serve MCP, or print configuration."""
 
 import argparse
 import asyncio
@@ -14,6 +14,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="action")
     commands.add_parser("serve", help="start the MCP server over stdio")
     commands.add_parser("gui", help="open the desktop launcher")
+    commands.add_parser("workbench", help="start the local workbench for the launcher")
     commands.add_parser("check", help="test a temporary stdio connection")
     config = commands.add_parser("config", help="print copyable client configuration")
     config.add_argument("client", choices=CLIENTS)
@@ -31,6 +32,14 @@ def main(argv: list[str] | None = None) -> int:
                 raise
             parser.exit(2, "Install the launcher with: python -m pip install -e '.[gui]'\n")
         return open_launcher()
+    if options.action == "workbench":
+        try:
+            from design_suite.ui.desktop import serve_workbench
+        except ModuleNotFoundError as exc:
+            if exc.name not in ("fastapi", "uvicorn"):
+                raise
+            parser.exit(2, "Install the workbench with: python -m pip install -e '.[gui]'\n")
+        return serve_workbench()
 
     try:
         if options.action == "check":

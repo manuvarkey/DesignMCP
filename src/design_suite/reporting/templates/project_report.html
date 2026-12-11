@@ -1,0 +1,51 @@
+{% extends 'base_report.html' %}
+{% block page_title %}{{ project.name }} · Design report{% endblock %}
+{% macro sheet_link(row) %}
+  {% if row.detail %}<a href="#{{ row.anchor }}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}
+{% endmacro %}
+{% macro schedule(title, headers, entries) %}
+  {% if entries %}
+  <section><h2>{{ title }}</h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th scope="col">Sheet</th><th scope="col">Status</th>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for entry in entries %}{% set row = sheets[entry[0]] %}<tr><th scope="row">{{ sheet_link(row) }}</th><td class="{{ row.status }}">{{ row.status|capitalize }}</td>
+        {% for value in entry[1:] %}<td>{{ value|engineering(5) if value is float else value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {{ caller() }}
+  </section>
+  {% endif %}
+{% endmacro %}
+{% block content %}
+<article>
+  <header class="report-header"><h1>{{ project.name }}</h1><p>Project design report</p></header>
+  <section><h2>Design sheets</h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th scope="col">Heading</th><th scope="col">Sheet</th><th scope="col">Calculator</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for row in rows %}<tr><td>{{ row.heading }}</td><th scope="row">{{ sheet_link(row) }}</th>
+        <td>{{ row.tool|replace('_', ' ')|capitalize }}</td>
+        <td class="{{ row.status }}">{{ 'Needs input' if row.status == 'invalid' else 'Invalid input or calculation error' if row.status == 'error' else row.status|capitalize }}
+          {% if row.errors %}<ul>{% for error in row.errors %}<li>{{ error.message }}</li>{% endfor %}</ul>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% call schedule('Lighting schedule', ['Target (lx)', 'Achieved (lx)', 'Assessed luminaires'], lighting) %}
+    <p>Assessed luminaires across current sheets <strong>{{ fixtures }}</strong></p>
+  {% endcall %}
+  {% call schedule('Room cooling load schedule', ['Design condition', 'Sensible (kW)', 'Latent (kW)', 'Total (kW)'], cooling) %}
+    {% if cooling_totals %}<h3>Coincident room load by design condition</h3>
+    <table><thead><tr><th scope="col">Condition</th><th scope="col">Sensible (kW)</th><th scope="col">Latent (kW)</th><th scope="col">Total (kW)</th></tr></thead>
+      <tbody>{% for name, sensible, latent, total in cooling_totals %}<tr><th scope="row">{{ name }}</th>
+        {% for value in [sensible, latent, total] %}<td>{{ value|engineering(5) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>{% endif %}
+  {% endcall %}
+  {% call schedule('Gravity pipe reaches', ['Discharge (L/s)', 'Velocity (m/s)'], gravity) %}{% endcall %}
+  {% call schedule('Pump duty by hydraulic path', ['Flow (L/s)', 'Straight pipe loss (m)', 'Fitting loss (m)', 'Duty head (m)'], pumps) %}{% endcall %}
+  {% if rows|selectattr('provenance')|list %}<section><h2>Shared assumptions</h2>
+    <table><thead><tr><th scope="col">Sheet</th><th scope="col">Input</th><th scope="col">Source</th><th scope="col">Value</th></tr></thead>
+      <tbody>{% for row in rows %}{% for source in row.provenance %}<tr><th scope="row">{{ row.name }}{% if row.status == 'stale' %} (previous run){% endif %}</th>
+        <td>{{ source.path|join('.') }}</td><td>{{ source.record_name }}{% if source.override %} (local override){% endif %}</td>
+        <td>{% if source.value is mapping %}{{ source.value.value }} {{ source.value.unit }}{% else %}{{ source.value }}{% endif %}</td></tr>{% endfor %}{% endfor %}</tbody>
+    </table>
+  </section>{% endif %}
+</article>
+{% for row in rows if row.detail %}{{ row.detail }}{% endfor %}
+{% endblock %}

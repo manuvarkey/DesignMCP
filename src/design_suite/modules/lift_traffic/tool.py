@@ -29,8 +29,10 @@ class LiftTrafficInput(DesignModel):
         description="Time for a one-floor run including acceleration and deceleration, excluding door operation."
     )
     passenger_transfer_time: PositiveTime = Field(description="Mean time per person to enter or leave the car.")
-    minimum_handling_percent: Percentage | None = None
-    maximum_interval: PositiveTime | None = None
+    minimum_handling_percent: Percentage | None = Field(
+        default=None, description="Minimum five-minute handling capacity as a percentage. Enter 12 for 12%."
+    )
+    maximum_interval: PositiveTime | None = Field(default=None, description="Maximum design interval between arriving cars.")
 
 
 class LiftTrafficOutput(DesignModel):

@@ -11,7 +11,7 @@ dependencies = ["pydantic>=2.7,<3", "pint>=0.24,<1", "jinja2>=3.1,<4"]
 
 [project.optional-dependencies]
 bundle = ["pyinstaller>=6.12,<7"]
-gui = ["design-suite[mcp]", "PySide6-Essentials>=6.8,<7"]
+gui = ["design-suite[mcp,ui]", "PySide6-Essentials>=6.8,<7"]
 mcp = ["mcp>=1.28,<2"]
 test = ["pytest>=8"]
 ui = ["fastapi>=0.115.0", "uvicorn[standard]>=0.32.0"]

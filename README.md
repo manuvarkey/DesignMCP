@@ -15,7 +15,7 @@ A Python 3.11+ calculation suite with JSON inputs and outputs, explicit units, a
 | `room_cooling_load` | Coincident room sensible and latent loads |
 | `room_acoustics` | Combined octave-band sound pressure at a receiver |
 
-Each tool has a **Load example** action in the workbench. You can also run a packaged example from the checkout.
+Choose **Calculator example** when creating a design sheet to start from a packaged example. You can also run an example from the checkout.
 
 ```sh
 ./run.sh run lumen_method --input src/design_suite/modules/lumen_method/example_input.json --html /tmp/lumen-report.html
@@ -47,7 +47,15 @@ Install the optional UI dependencies and start the local server from the checkou
 
 Open [the workbench on port 8000](http://127.0.0.1:8000). If the package is already installed in an active environment, use `design-suite ui`. The launcher accepts `--host`, `--port`, and `--reload`.
 
-Choose a tool and load its example, upload a saved request, or fill out the form. The form uses the tool's schema for dropdowns, nested objects, repeatable entries, and quantity units. Switch to **Raw JSON** to edit the entire request. **References** accepts plain text or JSON values. Run with the button or **Ctrl+Enter** / **Cmd+Enter**. The report pane previews the calculation and provides HTML, result JSON, and browser **Print / Save PDF** controls.
+On Windows or Linux, you can also select **Open workbench** in the desktop launcher. It opens your default browser on an available local port. Keep the launcher open while you use the workbench.
+
+Create a project and choose **New sheet** for each room, pipe reach, hydraulic path, or other design calculation. Start with blank inputs, a packaged example, or an existing calculation request JSON file. Add your own headings and use **Sheet settings** to rename, move, or duplicate sheets. **Save** and **Save as** write a portable `.designmcp.json` file. Browsers without file-picker support upload and download the file through ordinary browser controls.
+
+Use **Shared data** to define room dimensions, luminaire specifications, outdoor design conditions, or pipe criteria once. Choose a shared source beside a supported input, or use a local override. **Raw JSON** edits the sheet draft. **Download input** resolves shared values into an ordinary calculator request.
+
+Run one sheet with **Run calculation** or **Ctrl+Enter** / **Cmd+Enter**. Select sheets in the sidebar and choose **Run selected** to calculate them together. A stale status means the saved run used different effective inputs or a different tool version.
+
+Open **Project report** to preview or save a selection of headings and sheets. The combined report includes current lighting, room cooling, and hydraulic schedules with calculation details. For cooling subtotals, create an outdoor design condition in **Shared data** and assign it in **Sheet settings** for each room at that coincident condition. Export HTML or use the browser's **Print / Save PDF** control.
 
 The UI runs locally and uses packaged assets. Headless commands use the existing dependencies. For workbench API tests, install `.[ui,ui-test,test]` and run `python -m pytest`. FastAPI provides the workbench's templates and static asset serving. [FastAPI template documentation](https://fastapi.tiangolo.com/advanced/templates/)
 

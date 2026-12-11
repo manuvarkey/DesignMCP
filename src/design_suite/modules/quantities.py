@@ -39,3 +39,4 @@ PositiveTime = measured("s", "minute", positive=True)
 PositiveSpeed = measured("m/s", "ft/s", positive=True)
 Voltage = measured("V", positive=True)
 Power = measured("W", "kW")
+PositiveFraction = Annotated[float, Field(gt=0, le=1)]

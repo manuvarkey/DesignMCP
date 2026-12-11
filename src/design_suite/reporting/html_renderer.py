@@ -50,3 +50,8 @@ class HTMLReportRenderer:
             for item in items
         ]
         return self.template.render(reports=reports, batch=batch)
+
+    def render_sheet(self, result: OutputEnvelope, sheet_id: str, sheet_name: str) -> str:
+        """Render an escaped calculation article for a project report."""
+        return self.template.render(reports=[result.model_dump(mode="json")], batch=False, fragment=True,
+                                    id_prefix=f"{sheet_id}-", sheet_id=sheet_id, sheet_name=sheet_name)

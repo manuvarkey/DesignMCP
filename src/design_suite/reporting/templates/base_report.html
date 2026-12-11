@@ -57,7 +57,7 @@
 </table>
 </div>
 {% endmacro %}
-<!doctype html>
+{% if not fragment %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -163,14 +163,17 @@
 </head>
 <body>
 <main>
+{% endif %}
+{% block content %}
 {% if batch %}<h1>Batch calculation report</h1>{% endif %}
 {% if not reports %}<p>No calculations.</p>{% endif %}
 {% for report in reports %}
-{% set report_id = 'report-' ~ loop.index %}
+{% set report_id = (id_prefix|default('report-')) ~ loop.index %}
 {% if not loop.first %}<hr class="page-boundary">{% endif %}
-<article>
+<article{% if sheet_id %} id="{{ sheet_id }}"{% endif %}>
   <header class="report-header">
     <h{{ 2 if batch else 1 }}>{% if batch %}Item {{ loop.index }} · {% endif %}{% block tool_title scoped %}{{ result_name(report.metadata.tool_name) }}{% endblock %}</h{{ 2 if batch else 1 }}>
+    {% if sheet_name %}<p><strong>{{ sheet_name }}</strong></p>{% endif %}
     <p class="metadata">{{ report.metadata.standard_code }} · Tool {{ report.metadata.tool_version }} ·
       <time datetime="{{ report.metadata.timestamp }}">{{ report.metadata.timestamp }}</time></p>
     <p class="status {{ report.status }}">{{ 'CALCULATED' if report.status == 'pass' and not report.checks else report.status|upper }}</p>
@@ -239,6 +242,9 @@
   {% endif %}
 </article>
 {% endfor %}
+{% endblock %}
+{% if not fragment %}
 </main>
 </body>
 </html>
+{% endif %}

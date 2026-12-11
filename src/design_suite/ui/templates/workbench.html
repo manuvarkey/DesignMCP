@@ -15,15 +15,32 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <div><strong>Design Suite</strong><span>Workbench</span></div>
       </header>
-      <nav class="tools" aria-label="Calculation tools">
-        <h2>Tools</h2>
-        {% for tool in tools %}
-        <button type="button" class="tool-button" data-tool="{{ tool.name }}" aria-pressed="false">
-          <span>{{ tool.name|replace('_', ' ')|capitalize|replace('Ups', 'UPS') }}</span>
-          <small>{{ tool.discipline|capitalize|replace('Hvac', 'HVAC') }}</small>
-        </button>
-        {% else %}<p>No calculation tools are registered.</p>{% endfor %}
+      <div class="project-controls">
+        <label for="project-name">Project name</label>
+        <input id="project-name" maxlength="200" value="Untitled project">
+        <div class="actions">
+          <button id="project-new" type="button">New</button>
+          <button id="project-open" type="button">Open</button>
+          <button id="project-save" type="button">Save</button>
+          <button id="project-save-as" type="button">Save as</button>
+        </div>
+        <input id="project-file" type="file" accept=".json,application/json" hidden>
+        <p id="project-file-status" class="sidebar-note" aria-live="polite"></p>
+        <p id="project-message" class="sidebar-note" role="status"></p>
+      </div>
+      <nav class="project-navigation" aria-label="Design sheets">
+        <div class="project-section-heading">
+          <h2>Design sheets</h2>
+          <button id="sheet-new" type="button">+ New sheet</button>
+        </div>
+        <div id="project-tree"></div>
+        <button id="heading-add" type="button">+ Add heading</button>
       </nav>
+      <div class="project-actions actions">
+        <button id="shared-open" type="button">Shared data</button>
+        <button id="run-selected" type="button" disabled>Run selected</button>
+        <button id="report-open" type="button">Project report</button>
+      </div>
     </aside>
 
     <main class="main">
@@ -32,11 +49,9 @@
           <h1 id="input-heading" tabindex="-1">Calculation inputs</h1>
           <p id="tool-meta" class="quiet"></p>
           <div class="actions input-actions">
-            <button type="button" id="load-example" disabled>Load example</button>
-            <button type="button" id="upload-input" disabled>Upload JSON</button>
+            <button type="button" id="sheet-settings" disabled>Sheet settings</button>
             <button type="button" id="save-input" disabled>Download input</button>
             <button type="button" id="toggle-raw" aria-pressed="false" disabled>Raw JSON</button>
-            <input id="file-input" type="file" accept=".json,application/json" hidden>
           </div>
         </header>
         <div class="inputs-body" id="input-body">
@@ -47,17 +62,17 @@
             </div>
             <ul id="error-list" aria-live="polite"></ul>
           </div>
-          <p id="input-notice" class="quiet" role="status">Select a tool to get started.</p>
+          <p id="input-notice" class="quiet" role="status">Create a design sheet to start a calculation.</p>
           <form id="input-form" novalidate hidden>
             <div id="visual-form">
+              <div id="schema-fields"></div>
               <details class="references" id="references">
-                <summary>References <code>refs</code></summary>
+                <summary>References</summary>
                 <div class="references-body">
-                  <div id="reference-rows"></div>
-                  <button type="button" id="add-reference">+ Add reference</button>
+                  <label for="reference-json">Reference metadata (JSON object)</label>
+                  <textarea id="reference-json" rows="4" spellcheck="false" data-path='["refs"]'></textarea>
                 </div>
               </details>
-              <div id="schema-fields"></div>
             </div>
             <div id="raw-editor" hidden>
               <label for="raw-json">Request JSON</label>
@@ -94,5 +109,93 @@
       </section>
     </main>
   </div>
+  <dialog id="sheet-dialog" aria-labelledby="sheet-dialog-title">
+    <form id="sheet-dialog-form">
+      <h2 id="sheet-dialog-title">New design sheet</h2>
+      <label for="sheet-tool">Calculator</label>
+      <select id="sheet-tool" required>
+        {% for tool in tools %}
+          <option data-tool="{{ tool.name }}" value="{{ tool.name }}">{{ tool.name|replace('_', ' ')|capitalize|replace('Ups', 'UPS') }}</option>
+        {% endfor %}
+      </select>
+      <label for="sheet-name">Sheet name</label>
+      <input id="sheet-name" maxlength="200" required>
+      <label for="sheet-heading">Heading</label>
+      <select id="sheet-heading"></select>
+      <div id="sheet-condition-row" hidden>
+        <label for="sheet-condition">Coincident design condition</label>
+        <select id="sheet-condition"></select>
+      </div>
+      <div id="sheet-start-row">
+        <label for="sheet-start">Start with</label>
+        <select id="sheet-start"><option value="blank">Blank inputs</option><option value="example">Calculator example</option><option value="import">Import request JSON</option></select>
+        <input type="file" id="sheet-import" aria-label="Request JSON file" accept=".json,application/json" hidden>
+      </div>
+      <p id="sheet-dialog-message" role="alert"></p>
+      <div class="actions dialog-actions">
+        <button type="submit" class="primary" id="sheet-apply">Create sheet</button>
+        <button type="button" id="sheet-duplicate" hidden>Duplicate</button>
+        <button type="button" id="sheet-remove" hidden>Remove</button>
+        <button type="button" data-close="sheet-dialog">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="heading-dialog" aria-labelledby="heading-dialog-title">
+    <form id="heading-form">
+      <h2 id="heading-dialog-title">Heading</h2>
+      <label for="heading-name">Heading name</label>
+      <input id="heading-name" maxlength="200" required>
+      <div class="actions dialog-actions">
+        <button type="submit" class="primary">Save heading</button>
+        <button type="button" id="heading-remove" hidden>Remove heading</button>
+        <button type="button" data-close="heading-dialog">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="shared-dialog" aria-labelledby="shared-dialog-title">
+    <h2 id="shared-dialog-title">Shared data</h2>
+    <div class="actions">
+      <label for="shared-record">Record</label>
+      <select id="shared-record"></select>
+      <button type="button" id="shared-new">New record</button>
+    </div>
+    <form id="shared-form" novalidate>
+      <label for="shared-name">Record name</label>
+      <input id="shared-name" maxlength="200" required>
+      <label for="shared-kind">Record type</label>
+      <select id="shared-kind"></select>
+      <p id="shared-usage" class="quiet"></p>
+      <div id="shared-fields"></div>
+      <p id="shared-message" role="alert"></p>
+      <div class="actions dialog-actions">
+        <button type="submit" class="primary">Apply record</button>
+        <button type="button" id="shared-remove">Remove record</button>
+        <button type="button" data-close="shared-dialog">Close</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="report-dialog" aria-labelledby="report-dialog-title">
+    <form id="report-form">
+      <h2 id="report-dialog-title">Project report</h2>
+      <p class="quiet">Choose headings or individual sheets. The report uses each sheet’s latest run.</p>
+      <div id="report-scope"></div>
+      <label for="report-preset">Saved selections</label>
+      <div class="actions">
+        <select id="report-preset"></select>
+        <button type="button" id="report-load">Load</button>
+        <button type="button" id="report-delete">Remove</button>
+      </div>
+      <label for="report-name">Save current selection as</label>
+      <div class="actions">
+        <input id="report-name" maxlength="200">
+        <button type="button" id="report-save">Save selection</button>
+      </div>
+      <p id="report-dialog-message" role="alert"></p>
+      <div class="actions dialog-actions">
+        <button type="submit" class="primary">Preview combined report</button>
+        <button type="button" data-close="report-dialog">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

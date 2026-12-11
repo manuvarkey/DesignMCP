@@ -35,7 +35,7 @@ class SolarGain(DesignModel):
     glazed_area: Area
     solar_heat_gain_factor: HeatFlux = Field(description="Reference glass solar heat gain factor at the design condition.")
     shading_coefficient: float = Field(ge=0)
-    cooling_load_factor: float = Field(ge=0, le=1)
+    cooling_load_factor: float = Field(ge=0, le=1, description="Cooling load factor at the selected design hour.")
 
 
 class InternalGain(DesignModel):

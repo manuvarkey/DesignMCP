@@ -20,8 +20,8 @@ class GravityPipeInput(DesignModel):
     roughness_method: Literal["camp", "constant"] = Field(
         description="Camp varies Manning n with depth. Constant uses the full-flow n at all depths."
     )
-    minimum_flow: FlowRate | None = None
-    minimum_velocity: PositiveSpeed | None = None
+    minimum_flow: FlowRate | None = Field(default=None, description="Project minimum discharge for the reach check.")
+    minimum_velocity: PositiveSpeed | None = Field(default=None, description="Project minimum velocity for the reach check.")
 
     @model_validator(mode="after")
     def valid_depth(self):

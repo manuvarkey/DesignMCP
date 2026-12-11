@@ -40,3 +40,20 @@ The workbooks look up the table using rounded room index `K = LW/[h_m(L+W)]`. Th
 ## Lightning risk
 
 The local IEC document and legacy workbook are covered by the existing [lightning risk reference audit](lightning_risk_reference_audit.md). The existing workbook and IEC scenario tests continue to exercise that calculation.
+
+## Workbench conformity audit
+
+All eight tools expose Pydantic request and result schemas, a bundled request example, and an HTML report. Quantity fields carry an explicit unit and use Pint in the calculation layer. The workbench uses the same validation and execution path as the CLI and MCP. It preserves the full result in the project file and formats numbers for display in HTML.
+
+| Tool | Input bounds, defaults, and checks | Example, report, and model limit |
+| --- | --- | --- |
+| Gravity pipe | Positive circular diameter and slope with depth between the invert and pipe crown. The designer chooses the Manning coefficient and Camp or constant roughness. Optional minimum discharge and velocity produce reach checks. | Workbook rows 7 and 14 verify discharge. The hydraulic schedule uses reach discharge and velocity. Surcharge and backwater require other methods. |
+| Lift traffic | Positive car capacity and timing inputs with an explicit served-floor range. Optional limits check five-minute handling capacity and interval. | The NBC and workbook examples verify operating cases. The report shows each traffic period using one terminal and identical cars. |
+| Lightning risk | Structure, line, and zone references are checked together, including duplicate names, unknown references, and population or asset basis. The IEC audit documents tolerable risks and the representative and economic cases. | The IEC examples and workbook fixtures verify the risk decision. The specialized report retains structure exposure, zone results, and Annex D detail. |
+| Lumen method | Room geometry must place luminaires above the work plane. The designer chooses a supplied photometric table or a project CU. The target is checked against average illuminance, with spacing checks when a grid and spacing criterion are supplied. | The photometric example verifies corrected CU lookup. The schedule shows target, achieved illuminance, and assessed fixtures. |
+| Pump head | Enter fluid properties, signed endpoint heads, efficiencies, and allowances explicitly. A section without its own flow uses pump duty flow. The calculation detects transitional flow and reports the path energy balance. | The well-duty example verifies head and power. The schedule reports one entry per hydraulic path. |
+| Room acoustics | One or more paths with matching octave bands. The energy sum assumes independent paths and preserves signed decibel levels. | The workbook example and negative-level test exercise the octave-band report. |
+| Room cooling load | Supplied geometry, gains, and condition data are validated per component. Missing component lists contribute zero. Omission of outdoor air represents zero untreated outdoor-air load. | The workbook example verifies sensible, latent, and total load. The project subtotal requires a shared coincident design condition and represents the sum of room loads at that condition. |
+| UPS battery | Positive counts and voltages, a whole number of cells per battery, ordered end, nominal, and float voltages, and explicit efficiency and sizing allowance. | The workbook example verifies power and current per cell or string. Battery runtime and model selection require manufacturer data. |
+
+The workbench exposes clearer unit and percentage guidance, shares the existing positive-fraction constraint between pump and UPS inputs, and uses calculator-specific controls for repeated entries. These changes preserve the existing field names, values, defaults, calculation methods, and workbook tolerances.

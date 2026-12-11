@@ -2,14 +2,15 @@
 
 import sys
 
-from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
-from PySide6.QtGui import QColor, QCloseEvent, QFont, QPainter, QPixmap
+from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt, QUrl
+from PySide6.QtGui import QColor, QCloseEvent, QDesktopServices, QFont, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QStackedWidget,
@@ -56,7 +57,7 @@ QFrame#connectionIndicator { border: 1px solid #505050; border-radius: 4px; }
 """
 
 class Launcher(QWidget):
-    """Display client registration and test the corresponding server command."""
+    """Open the workbench and manage client registration."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -80,12 +81,19 @@ class Launcher(QWidget):
         layout.addWidget(self.pages, 1)
 
         self.process = QProcess(self)
+        self.workbench = QProcess(self)
+        self.workbench_url = QUrl()
         if getattr(sys, "frozen", False):
             environment = QProcessEnvironment.systemEnvironment()
             environment.insert("PYINSTALLER_RESET_ENVIRONMENT", "1")
             self.process.setProcessEnvironment(environment)
+            self.workbench.setProcessEnvironment(environment)
         self.process.errorOccurred.connect(self._process_error)
         self.process.finished.connect(self._process_finished)
+        self.workbench.readyReadStandardOutput.connect(self._workbench_ready)
+        self.workbench.errorOccurred.connect(self._workbench_error)
+        self.workbench.finished.connect(self._workbench_finished)
+        self.workbench_button.clicked.connect(self._open_workbench)
         self.copy_reset = QTimer(self)
         self.copy_reset.setInterval(2000)
         self.copy_reset.setSingleShot(True)
@@ -115,6 +123,10 @@ class Launcher(QWidget):
         header.addWidget(mark)
         header.addWidget(self._heading("Design MCP", 1.05))
         header.addStretch(1)
+
+        self.workbench_button = QPushButton("Open workbench")
+        self.workbench_button.setToolTip("Open the interactive workbench in your browser.")
+        header.addWidget(self.workbench_button)
 
         views = QButtonGroup(self)
         self.connect_button = QPushButton("Connect")
@@ -262,10 +274,52 @@ class Launcher(QWidget):
         self.indicator.setStyleSheet("background: #2d7c40;" if connected else "background: #ab382c;")
         self.test_button.setEnabled(True)
 
+    def _open_workbench(self) -> None:
+        if self.workbench_url.isEmpty():
+            self.workbench_button.setText("Starting…")
+            self.workbench_button.setEnabled(False)
+            self.workbench.start(*local_command("workbench"))
+        elif not QDesktopServices.openUrl(self.workbench_url):
+            self._show_workbench_message(
+                f"Open {self.workbench_url.toString()} in your browser."
+            )
+
+    def _workbench_ready(self) -> None:
+        if self.workbench.canReadLine():
+            port = bytes(self.workbench.readLine()).strip().decode("ascii")
+            self.workbench_url = QUrl(f"http://127.0.0.1:{port}/")
+            self._reset_workbench_button()
+            self._open_workbench()
+
+    def _workbench_error(self, error: QProcess.ProcessError) -> None:
+        if error == QProcess.ProcessError.FailedToStart:
+            self._reset_workbench_button()
+            self._show_workbench_message(f"Could not start the workbench. {self.workbench.errorString()}")
+
+    def _workbench_finished(self, exit_code: int, exit_status: QProcess.ExitStatus) -> None:
+        self.workbench_url = QUrl()
+        self._reset_workbench_button()
+        errors = bytes(self.workbench.readAllStandardError()).decode("utf-8", errors="replace").strip()
+        if exit_code != 0 or exit_status == QProcess.ExitStatus.CrashExit:
+            detail = errors.splitlines()[-1] if errors else self.workbench.errorString()
+            self._show_workbench_message(f"The workbench stopped. {detail}")
+
+    def _reset_workbench_button(self) -> None:
+        self.workbench_button.setText("Open workbench")
+        self.workbench_button.setEnabled(True)
+
+    def _show_workbench_message(self, message: str) -> None:
+        dialog = QMessageBox(QMessageBox.Icon.Warning, "Design Suite Workbench", message, parent=self)
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        dialog.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        dialog.exec()
+
     def closeEvent(self, event: QCloseEvent) -> None:
-        if self.process.state() != QProcess.ProcessState.NotRunning:
-            self.process.kill()
-            self.process.waitForFinished(800)
+        self.workbench.blockSignals(True)
+        for process in (self.workbench, self.process):
+            if process.state() != QProcess.ProcessState.NotRunning:
+                process.kill()
+                process.waitForFinished(800)
         super().closeEvent(event)
 
 

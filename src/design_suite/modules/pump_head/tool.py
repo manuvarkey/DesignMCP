@@ -1,7 +1,6 @@
 """Pump duty at a specified flow and hydraulic path."""
 
 from math import fsum, log10, pi
-from typing import Annotated
 
 from pydantic import Field
 
@@ -9,13 +8,12 @@ from design_suite.core.base import BaseDesignTool, DomainError
 from design_suite.core.registry import register_tool
 from design_suite.core.schemas import CalcStep, DesignModel
 from design_suite.core.units import Quantity
-from design_suite.modules.quantities import FlowRate, NonnegativeLength, PositiveLength, measured
+from design_suite.modules.quantities import FlowRate, NonnegativeLength, PositiveFraction, PositiveLength, measured
 
 STANDARD_GRAVITY = 9.80665
 Density = measured("kg/m^3", positive=True)
 Viscosity = measured("Pa*s", "cP", positive=True)
 SignedHead = measured("m", "ft", minimum=None)
-Fraction = Annotated[float, Field(gt=0, le=1)]
 
 
 class PipeSection(DesignModel):
@@ -36,10 +34,10 @@ class PumpHeadInput(DesignModel):
     outlet_minus_inlet_velocity_head: SignedHead = Field(description="Use zero for two large tanks with negligible surface velocity.")
     equipment_head_loss: NonnegativeLength = Field(description="Total equipment pressure loss as liquid head at duty flow.")
     pipe_sections: list[PipeSection] = Field(min_length=1, description="Only sections along one hydraulic path.")
-    pump_efficiency: Fraction
-    motor_efficiency: Fraction
-    head_margin_percent: float = Field(ge=0)
-    power_margin_percent: float = Field(ge=0)
+    pump_efficiency: PositiveFraction = Field(description="Pump efficiency at duty as a fraction. Enter 0.80 for 80%.")
+    motor_efficiency: PositiveFraction = Field(description="Motor efficiency at duty as a fraction. Enter 0.90 for 90%.")
+    head_margin_percent: float = Field(ge=0, description="Enter 10 for a 10% head allowance.")
+    power_margin_percent: float = Field(ge=0, description="Enter 10 for a 10% power allowance.")
 
 
 class SectionResult(DesignModel):

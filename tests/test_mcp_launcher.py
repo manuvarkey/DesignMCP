@@ -1,13 +1,15 @@
 """Verify the desktop registration and the live connection control."""
 
 import os
+from urllib.request import urlopen
 
 import pytest
 
 pytest.importorskip("PySide6")
 pytest.importorskip("mcp")
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QProcess, Qt
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -52,3 +54,40 @@ def test_launcher_copies_each_configuration_and_checks_connection(monkeypatch):
         assert launcher.status.text() == "Connected · 10 MCP tools"
     finally:
         launcher.close()
+
+
+def test_launcher_opens_and_stops_workbench(monkeypatch):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("uvicorn")
+    monkeypatch.setenv("QT_QPA_PLATFORM", os.getenv("QT_QPA_PLATFORM", "offscreen"))
+    app = QApplication.instance() or QApplication([])
+    opened = []
+
+    def open_url(url):
+        opened.append(url.toString())
+        return True
+
+    monkeypatch.setattr(QDesktopServices, "openUrl", open_url)
+    launcher = Launcher()
+    errors = []
+    monkeypatch.setattr(launcher, "_show_workbench_message", errors.append)
+    launcher.show()
+    try:
+        QTest.mouseClick(launcher.workbench_button, Qt.MouseButton.LeftButton)
+        assert not launcher.workbench_button.isEnabled()
+        for _ in range(250):
+            if opened or errors:
+                break
+            QTest.qWait(40)
+        assert not errors
+        assert len(opened) == 1
+        assert opened[0].startswith("http://127.0.0.1:")
+        with urlopen(opened[0], timeout=5) as response:
+            assert "<title>Design Suite · Workbench</title>" in response.read().decode("utf-8")
+        process_id = launcher.workbench.processId()
+        QTest.mouseClick(launcher.workbench_button, Qt.MouseButton.LeftButton)
+        assert opened == [opened[0], opened[0]]
+        assert launcher.workbench.processId() == process_id
+    finally:
+        launcher.close()
+    assert launcher.workbench.state() == QProcess.ProcessState.NotRunning

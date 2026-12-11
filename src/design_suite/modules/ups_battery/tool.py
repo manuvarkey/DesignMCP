@@ -1,7 +1,6 @@
 """Constant-power UPS battery duty."""
 
 from math import isclose
-from typing import Annotated
 
 from pydantic import Field, PositiveInt, model_validator
 
@@ -9,16 +8,15 @@ from design_suite.core.base import BaseDesignTool
 from design_suite.core.registry import register_tool
 from design_suite.core.schemas import CalcStep, DesignModel
 from design_suite.core.units import Quantity
-from design_suite.modules.quantities import Voltage, measured
+from design_suite.modules.quantities import PositiveFraction, Voltage, measured
 
 RatedLoad = measured("kVA", "VA", positive=True)
-Fraction = Annotated[float, Field(gt=0, le=1)]
 
 
 class UpsBatteryInput(DesignModel):
     apparent_load: RatedLoad = Field(description="Design UPS output load, in apparent power.")
-    power_factor: Fraction
-    ups_efficiency: Fraction = Field(description="Inverter efficiency at design load. Enter 0.90 for 90%.")
+    power_factor: PositiveFraction = Field(description="Design load power factor as a fraction. Enter 0.90 for 90%.")
+    ups_efficiency: PositiveFraction = Field(description="Inverter efficiency at design load. Enter 0.90 for 90%.")
     batteries_per_string: PositiveInt
     parallel_strings: PositiveInt
     battery_nominal_voltage: Voltage
